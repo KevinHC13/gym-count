@@ -4,6 +4,17 @@ import { useContainer } from '../app/useContainer';
 import { useWatch } from '../hooks/useWatch';
 import { EmptyState, Screen } from '../components/Screen';
 
+const shortDate = (iso: string): string =>
+  new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric' }).format(new Date(iso));
+
+const durationOf = (workout: { startedAt: string; endedAt: string | null }): string => {
+  if (workout.endedAt === null) return 'en curso';
+  const minutes = Math.round(
+    (new Date(workout.endedAt).getTime() - new Date(workout.startedAt).getTime()) / 60_000,
+  );
+  return `${minutes} min`;
+};
+
 export const TodayPage = () => {
   const { store } = useContainer();
   const recent = useWatch(() => store.workouts.watchRecent(10), [], [store]);
@@ -37,9 +48,21 @@ export const TodayPage = () => {
         <ul className="row-list">
           {recent.map((workout) => (
             <li key={workout.id}>
-              <Link to={`/session/${workout.id}`} className="row">
-                <span>{workout.routineName ?? 'Sesión libre'}</span>
-                <span className="unit">{workout.effectiveSetCount} series</span>
+              <Link
+                to={
+                  workout.status === 'in_progress'
+                    ? `/session/${workout.id}`
+                    : `/workouts/${workout.id}`
+                }
+                className="row"
+              >
+                <span>
+                  <span className="unit">{shortDate(workout.startedAt)}</span>{' '}
+                  {workout.routineName ?? 'Sesión libre'}
+                </span>
+                <span className="unit">
+                  {workout.effectiveSetCount} series · {durationOf(workout)}
+                </span>
               </Link>
             </li>
           ))}

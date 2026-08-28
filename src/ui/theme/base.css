@@ -630,3 +630,24 @@ button {
 .session {
   padding-bottom: calc(64px + var(--gutter));
 }
+
+/* ── Progreso ─────────────────────────────────────────────────────────────── */
+
+.volume-row {
+  display: grid;
+  grid-template-columns: 100px 1fr auto;
+  align-items: center;
+  gap: calc(var(--unit) * 2);
+  padding: var(--unit) 0;
+}
+
+.volume-row__bar {
+  height: 8px;
+  background: var(--plate-20);
+  border-radius: 4px;
+  min-width: 2px;
+}
+
+.progress-chart {
+  width: 100%;
+}

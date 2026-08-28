@@ -1,16 +1,9 @@
 import { useState } from 'react';
 import type { Timer, TimerState } from '@/ports';
 import { useWatch } from '../hooks/useWatch';
+import { formatRemaining } from './formatRemaining';
 
 const IDLE: TimerState = { endsAt: null, remainingMs: 0, running: false };
-
-/** `1:47`. En mono y tabular para que no baile al contar. */
-export const formatRemaining = (ms: number): string => {
-  const total = Math.ceil(ms / 1000);
-  const minutes = Math.floor(total / 60);
-  const seconds = total % 60;
-  return `${minutes}:${String(seconds).padStart(2, '0')}`;
-};
 
 const Ring = ({ progress }: { progress: number }) => {
   const radius = 14;

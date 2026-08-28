@@ -26,6 +26,13 @@ import {
   makeReplaceExerciseInWorkout,
   makeSkipExerciseInWorkout,
 } from './usecases/modifyWorkout';
+import {
+  makeEditPastSet,
+  makeGetExerciseProgress,
+  makeGetPersonalRecords,
+  makeGetWeeklyVolume,
+  makeLogBodyWeight,
+} from './usecases/progress';
 import { makeResumeWorkout } from './usecases/resumeWorkout';
 import { makeStartWorkout } from './usecases/startWorkout';
 import { makeUnarchiveExercise, makeUpdateExercise } from './usecases/updateExercise';
@@ -60,6 +67,11 @@ export interface UseCases {
   archiveRoutine: ReturnType<typeof makeArchiveRoutine>;
   startWorkout: ReturnType<typeof makeStartWorkout>;
   getPreviousReference: ReturnType<typeof makeGetPreviousReference>;
+  getExerciseProgress: ReturnType<typeof makeGetExerciseProgress>;
+  getWeeklyVolume: ReturnType<typeof makeGetWeeklyVolume>;
+  getPersonalRecords: ReturnType<typeof makeGetPersonalRecords>;
+  editPastSet: ReturnType<typeof makeEditPastSet>;
+  logBodyWeight: ReturnType<typeof makeLogBodyWeight>;
   resumeWorkout: ReturnType<typeof makeResumeWorkout>;
   finishWorkout: ReturnType<typeof makeFinishWorkout>;
   abandonWorkout: ReturnType<typeof makeAbandonWorkout>;
@@ -92,6 +104,11 @@ export function makeUseCases(store: LocalStore, ids: Ids, clock: Clock): UseCase
     archiveRoutine: makeArchiveRoutine(store),
     startWorkout: makeStartWorkout(store, ids, clock),
     getPreviousReference: makeGetPreviousReference(store),
+    getExerciseProgress: makeGetExerciseProgress(store),
+    getWeeklyVolume: makeGetWeeklyVolume(store),
+    getPersonalRecords: makeGetPersonalRecords(store),
+    editPastSet: makeEditPastSet(store),
+    logBodyWeight: makeLogBodyWeight(store, ids, clock),
     resumeWorkout: makeResumeWorkout(store),
     finishWorkout: makeFinishWorkout(store, clock),
     abandonWorkout: makeAbandonWorkout(store),

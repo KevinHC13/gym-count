@@ -21,3 +21,13 @@ export { makeApplySeed, parseSeedCatalog, type SeedCatalog, type SeedResult } fr
 export { makeUpdateExercise, makeUnarchiveExercise } from './updateExercise';
 export { makeArchiveRoutine } from './archiveRoutine';
 export { makeGetPreviousReference, type PreviousReference } from './getPreviousReference';
+export {
+  makeGetExerciseProgress,
+  makeGetWeeklyVolume,
+  makeGetPersonalRecords,
+  makeEditPastSet,
+  makeLogBodyWeight,
+  type ExerciseProgress,
+  type ProgressPoint,
+  type WeeklyVolume,
+} from './progress';
