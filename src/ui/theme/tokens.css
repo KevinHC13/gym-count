@@ -1,0 +1,35 @@
+:root {
+  --canvas: #17181a;
+  --surface: #1e2023;
+  --surface-raised: #262a2d;
+  --hairline: rgba(232, 228, 217, 0.1);
+  --hairline-firm: rgba(232, 228, 217, 0.18);
+
+  --chalk: #e8e4d9;
+  --iron: #9a9c94;
+  --iron-dim: #6a6c66;
+
+  --plate-25: #c8322c;
+  --plate-20: #1f5fbf;
+  --plate-15: #e0a81c;
+  --plate-10: #3c8c46;
+  --plate-5: #e8e4d9;
+  --plate-2-5: #2b2c29;
+  --plate-1-25: #9a9c94;
+
+  --record: #c8322c;
+  --timer: #1f5fbf;
+  --danger: #c8322c;
+  --ok: #3c8c46;
+
+  --font-display: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-data: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --unit: 4px;
+  --gutter: 20px;
+  --row-gap: 24px;
+  --radius-control: 8px;
+  --radius-sheet: 20px;
+  --touch-min: 48px;
+}

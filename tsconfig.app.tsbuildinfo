@@ -1,0 +1,1 @@
+{"root":["./src/main.tsx","./src/vite-env.d.ts","./src/testing/setup.ts","./src/testing/smoke.spec.ts","./src/ui/router.tsx","./src/ui/components/updateprompt.tsx","./src/ui/routes/dev/tokenspage.tsx"],"version":"6.0.3"}
