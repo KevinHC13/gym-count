@@ -9,8 +9,10 @@ export interface Clock {
 }
 
 export interface Ids {
-  /** UUID v7 generado en el cliente. Ver documento 01 §2. */
-  newId<T extends string>(): T;
+  /** UUID v7 generado en el cliente. Ver documento 01 §2.
+   * Es una propiedad y no un método porque se pasa suelta a las reglas de dominio
+   * (`buildWorkoutFromRoutine`), y un método desligado de su objeto es un error. */
+  newId: <T extends string>() => T;
 }
 
 export interface TimerState {

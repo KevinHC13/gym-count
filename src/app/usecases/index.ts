@@ -5,3 +5,6 @@ export { makeDeleteExercise } from './deleteExercise';
 export { makeCreateRoutine, type CreateRoutineInput } from './createRoutine';
 export { makeUpdateRoutine } from './updateRoutine';
 export { makeDuplicateRoutine } from './duplicateRoutine';
+export { makeStartWorkout } from './startWorkout';
+export { makeResumeWorkout } from './resumeWorkout';
+export { makeFinishWorkout, makeAbandonWorkout } from './finishWorkout';
