@@ -162,10 +162,15 @@ export default tseslint.config(
   },
 
   {
+    // Los tests son el único lugar donde una capa alcanza a otra libremente: la suite
+    // de casos de uso corre contra los adaptadores en memoria y contra Dexie sin
+    // modificarse (documento 07 §5.2), y para eso tiene que poder importarlos.
     files: ['src/**/*.{test,spec}.{ts,tsx}', 'src/testing/**/*.ts'],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
       'no-restricted-syntax': 'off',
+      'no-restricted-imports': 'off',
+      'boundaries/dependencies': 'off',
     },
   },
 
