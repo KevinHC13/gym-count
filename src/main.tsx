@@ -19,6 +19,9 @@ const DEV_IDENTITY = { userId: 'local', email: 'local@dispositivo' };
 
 const container = await createContainer(DEV_IDENTITY);
 
+// La semilla corre antes del primer render: la app nunca se ve con el catálogo vacío.
+await container.usecases.applySeed();
+
 createRoot(root).render(
   <StrictMode>
     <ContainerProvider container={container}>

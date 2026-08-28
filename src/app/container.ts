@@ -1,6 +1,8 @@
 import { makeSystemClock, makeUuidIds } from '@/adapters/browser';
 import { makeDexieStore, openGymDb, type GymDb } from '@/adapters/dexie';
 import type { Clock, Identity, Ids, LocalStore } from '@/ports';
+import catalogJson from '@/seed/catalog.v1.json';
+import { makeApplySeed, parseSeedCatalog, type SeedResult } from './usecases/applySeed';
 import { makeArchiveExercise } from './usecases/archiveExercise';
 import { makeAddExtraSet, makeRemoveSet } from './usecases/addExtraSet';
 import { makeCreateExercise } from './usecases/createExercise';
@@ -18,6 +20,7 @@ import {
 } from './usecases/modifyWorkout';
 import { makeResumeWorkout } from './usecases/resumeWorkout';
 import { makeStartWorkout } from './usecases/startWorkout';
+import { makeUnarchiveExercise, makeUpdateExercise } from './usecases/updateExercise';
 import { makeUpdateRoutine } from './usecases/updateRoutine';
 
 /** Único archivo que importa de `adapters/`. Todo lo demás recibe puertos. */
@@ -32,8 +35,12 @@ export interface Container {
 }
 
 export interface UseCases {
+  /** Aplica el catálogo semilla del bundle. Ver documento 01 §8. */
+  applySeed: () => Promise<SeedResult>;
   createGroup: ReturnType<typeof makeCreateGroup>;
   createExercise: ReturnType<typeof makeCreateExercise>;
+  updateExercise: ReturnType<typeof makeUpdateExercise>;
+  unarchiveExercise: ReturnType<typeof makeUnarchiveExercise>;
   archiveExercise: ReturnType<typeof makeArchiveExercise>;
   deleteExercise: ReturnType<typeof makeDeleteExercise>;
   createRoutine: ReturnType<typeof makeCreateRoutine>;
@@ -56,9 +63,14 @@ export interface UseCases {
 /** Arma los casos de uso sobre un almacén cualquiera. Separado de `createContainer`
  * para poder montar la interfaz sobre el almacén en memoria en los tests. */
 export function makeUseCases(store: LocalStore, ids: Ids, clock: Clock): UseCases {
+  const applySeed = makeApplySeed(store, ids);
+
   return {
+    applySeed: () => applySeed(parseSeedCatalog(catalogJson)),
     createGroup: makeCreateGroup(store, ids),
     createExercise: makeCreateExercise(store, ids),
+    updateExercise: makeUpdateExercise(store),
+    unarchiveExercise: makeUnarchiveExercise(store),
     archiveExercise: makeArchiveExercise(store),
     deleteExercise: makeDeleteExercise(store),
     createRoutine: makeCreateRoutine(store, ids),

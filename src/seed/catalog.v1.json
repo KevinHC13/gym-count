@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "groups": [
+    { "seedKey": "chest",     "name": "Pecho",      "sortOrder": 10 },
+    { "seedKey": "back",      "name": "Espalda",    "sortOrder": 20 },
+    { "seedKey": "shoulders", "name": "Hombro",     "sortOrder": 30 },
+    { "seedKey": "biceps",    "name": "Bíceps",     "sortOrder": 40 },
+    { "seedKey": "triceps",   "name": "Tríceps",    "sortOrder": 50 },
+    { "seedKey": "quads",     "name": "Cuádriceps", "sortOrder": 60 },
+    { "seedKey": "hamstrings","name": "Femoral",    "sortOrder": 70 },
+    { "seedKey": "glutes",    "name": "Glúteo",     "sortOrder": 80 },
+    { "seedKey": "calves",    "name": "Pantorrilla",  "sortOrder": 90 },
+    { "seedKey": "core",      "name": "Core",       "sortOrder": 100 }
+  ],
+  "exercises": [
+    { "seedKey": "bench-press",   "name": "Press de banca",        "group": "chest",  "loadType": "external",   "isUnilateral": false, "defaultRestSeconds": 180 },
+    { "seedKey": "incline-db",    "name": "Press inclinado con mancuernas", "group": "chest", "loadType": "external", "isUnilateral": false, "defaultRestSeconds": 120 },
+    { "seedKey": "pull-up",       "name": "Dominadas",             "group": "back",   "loadType": "bodyweight", "isUnilateral": false, "defaultRestSeconds": 180 },
+    { "seedKey": "barbell-row",   "name": "Remo con barra",        "group": "back",   "loadType": "external",   "isUnilateral": false, "defaultRestSeconds": 150 },
+    { "seedKey": "db-row",        "name": "Remo con mancuerna",    "group": "back",   "loadType": "external",   "isUnilateral": true,  "defaultRestSeconds": 90  },
+    { "seedKey": "ohp",           "name": "Press militar",         "group": "shoulders","loadType": "external", "isUnilateral": false, "defaultRestSeconds": 150 },
+    { "seedKey": "lateral-raise", "name": "Elevación lateral",     "group": "shoulders","loadType": "external", "isUnilateral": false, "defaultRestSeconds": 60  },
+    { "seedKey": "db-curl",       "name": "Curl con mancuerna",    "group": "biceps", "loadType": "external",   "isUnilateral": true,  "defaultRestSeconds": 75  },
+    { "seedKey": "barbell-curl",  "name": "Curl con barra",        "group": "biceps", "loadType": "external",   "isUnilateral": false, "defaultRestSeconds": 90  },
+    { "seedKey": "dip",           "name": "Fondos",                "group": "triceps","loadType": "bodyweight", "isUnilateral": false, "defaultRestSeconds": 120 },
+    { "seedKey": "triceps-rope",  "name": "Extensión con cuerda",  "group": "triceps","loadType": "external",   "isUnilateral": false, "defaultRestSeconds": 75  },
+    { "seedKey": "squat",         "name": "Sentadilla",            "group": "quads",  "loadType": "external",   "isUnilateral": false, "defaultRestSeconds": 210 },
+    { "seedKey": "leg-press",     "name": "Prensa",                "group": "quads",  "loadType": "external",   "isUnilateral": false, "defaultRestSeconds": 150 },
+    { "seedKey": "leg-extension", "name": "Extensión de pierna",   "group": "quads",  "loadType": "external",   "isUnilateral": false, "defaultRestSeconds": 90  },
+    { "seedKey": "rdl",           "name": "Peso muerto rumano",    "group": "hamstrings","loadType": "external","isUnilateral": false, "defaultRestSeconds": 180 },
+    { "seedKey": "leg-curl",      "name": "Curl femoral",          "group": "hamstrings","loadType": "external","isUnilateral": false, "defaultRestSeconds": 90  },
+    { "seedKey": "hip-thrust",    "name": "Hip thrust",            "group": "glutes", "loadType": "external",   "isUnilateral": false, "defaultRestSeconds": 150 },
+    { "seedKey": "calf-raise",    "name": "Elevación de talones",  "group": "calves", "loadType": "external",   "isUnilateral": false, "defaultRestSeconds": 60  },
+    { "seedKey": "plank",         "name": "Plancha",               "group": "core",   "loadType": "bodyweight", "isUnilateral": false, "defaultRestSeconds": 60  }
+  ]
+}

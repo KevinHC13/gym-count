@@ -639,6 +639,38 @@ export function makeDexieStore(db: GymDb, userId: string, clock: Clock): LocalSt
         await put(t.bodyWeights, 'bodyWeights', bodyWeightToRecord(entry, meta));
       },
     },
+
+    seed: {
+      seedIds: async (entity) => {
+        const rows =
+          entity === 'exerciseGroups'
+            ? await t.exerciseGroups.toArray()
+            : await t.exercises.toArray();
+        // Se miran también las borradas: reinsertar un seedKey que el usuario borró
+        // sería devolverle un ejercicio que ya descartó.
+        return new Map(
+          rows.filter((row) => row.seedKey !== null).map((row) => [row.seedKey as string, row.id]),
+        );
+      },
+
+      putGroup: async (group, seedKey) => {
+        const meta = await metaOf(t.exerciseGroups, group.id);
+        await put(
+          t.exerciseGroups,
+          'exerciseGroups',
+          groupToRecord(group, { ...meta, seedKey, archivedAt: null }),
+        );
+      },
+
+      putExercise: async (exercise, seedKey) => {
+        const meta = await metaOf(t.exercises, exercise.id);
+        await put(
+          t.exercises,
+          'exercises',
+          exerciseToRecord(exercise, { ...meta, seedKey, archivedAt: null }),
+        );
+      },
+    },
   };
 
   return {

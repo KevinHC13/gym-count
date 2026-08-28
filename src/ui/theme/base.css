@@ -207,3 +207,103 @@ button {
     padding: var(--gutter) 32px;
   }
 }
+
+/* ── Hoja modal y formularios ─────────────────────────────────────────────── */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 10;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 560px;
+  background: var(--surface-raised);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  padding: calc(var(--unit) * 3) var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+  max-height: 85dvh;
+  overflow-y: auto;
+}
+
+.sheet__handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--hairline-firm);
+  margin: 0 auto;
+}
+
+.sheet__title {
+  font-size: 18px;
+  margin: 0;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--unit) * 4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--unit);
+}
+
+.field--inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--touch-min);
+}
+
+.field > span {
+  color: var(--iron);
+  font-size: 13px;
+}
+
+.field input,
+.field select,
+.search {
+  min-height: var(--touch-min);
+  padding: 0 calc(var(--unit) * 3);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--hairline-firm);
+  background: var(--surface);
+  color: var(--chalk);
+  width: 100%;
+}
+
+.field--inline input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+}
+
+.form__actions {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--unit) * 2);
+}
+
+.section-title {
+  margin: 0 0 var(--unit);
+  text-transform: lowercase;
+}
+
+.row--button {
+  width: 100%;
+  text-align: left;
+  background: none;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+}

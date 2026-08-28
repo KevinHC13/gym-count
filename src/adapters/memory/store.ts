@@ -318,6 +318,20 @@ export function makeMemoryStore(seed: SeedData = {}): LocalStore {
       },
       put: (entry) => mutate((s) => void s.bodyWeights.set(entry.id, entry)),
     },
+
+    seed: {
+      seedIds: (entity) => Promise.resolve(new Map(read().seedKeys[entity])),
+      putGroup: (group, seedKey) =>
+        mutate((s) => {
+          s.groups.set(group.id, group);
+          s.seedKeys.exerciseGroups.set(seedKey, group.id);
+        }),
+      putExercise: (exercise, seedKey) =>
+        mutate((s) => {
+          s.exercises.set(exercise.id, exercise);
+          s.seedKeys.exercises.set(seedKey, exercise.id);
+        }),
+    },
   };
 
   return {

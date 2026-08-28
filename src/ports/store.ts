@@ -85,6 +85,22 @@ export interface BodyWeightRepo {
   put(entry: BodyWeight): Promise<void>;
 }
 
+/** Tablas del catálogo que pueden venir de la semilla. */
+export type SeedEntity = 'exerciseGroups' | 'exercises';
+
+/**
+ * Acceso al `seedKey`, que es metadato de persistencia y por eso no está en los modelos
+ * de dominio. Existe solo para que `applySeed` pueda saber qué falta sin comparar por
+ * nombre: el usuario puede renombrar "Dominadas" y la semilla no debe reinsertarlo.
+ * Ver documento 01 §8.
+ */
+export interface SeedRepo {
+  /** `seedKey` → id de la fila, incluidas las archivadas. */
+  seedIds(entity: SeedEntity): Promise<Map<string, string>>;
+  putGroup(group: ExerciseGroup, seedKey: string): Promise<void>;
+  putExercise(exercise: Exercise, seedKey: string): Promise<void>;
+}
+
 export interface Repos {
   groups: GroupRepo;
   exercises: ExerciseRepo;
@@ -93,6 +109,7 @@ export interface Repos {
   history: HistoryRepo;
   settings: SettingsRepo;
   bodyWeights: BodyWeightRepo;
+  seed: SeedRepo;
 }
 
 /**

@@ -33,6 +33,8 @@ export interface Snapshot {
   workoutSets: Map<SetId, LoggedSet>;
   bodyWeights: Map<BodyWeightId, BodyWeight>;
   settings: Settings;
+  /** `seedKey` → id, por tabla. Es metadato de persistencia, igual que en Dexie. */
+  seedKeys: { exerciseGroups: Map<string, string>; exercises: Map<string, string> };
 }
 
 /** Valores por omisión del documento 01 §3.1. */
@@ -74,6 +76,7 @@ export const makeSnapshot = (seed: SeedData = {}): Snapshot => ({
   workoutSets: indexById(seed.workoutSets),
   bodyWeights: indexById(seed.bodyWeights),
   settings: { ...defaultSettings(), ...seed.settings },
+  seedKeys: { exerciseGroups: new Map(), exercises: new Map() },
 });
 
 /** Copia superficial: alcanza porque las entidades no se mutan en el lugar. Es lo que
@@ -89,4 +92,8 @@ export const cloneSnapshot = (s: Snapshot): Snapshot => ({
   workoutSets: new Map(s.workoutSets),
   bodyWeights: new Map(s.bodyWeights),
   settings: s.settings,
+  seedKeys: {
+    exerciseGroups: new Map(s.seedKeys.exerciseGroups),
+    exercises: new Map(s.seedKeys.exercises),
+  },
 });
