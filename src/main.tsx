@@ -3,13 +3,26 @@ import { createRoot } from 'react-dom/client';
 import './ui/theme/fonts.css';
 import './ui/theme/tokens.css';
 import './ui/theme/base.css';
+import { createContainer } from './app/container';
+import { ContainerProvider } from './ui/app/ContainerProvider';
 import { Router } from './ui/Router';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('No se encontró #root');
 
+/**
+ * Identidad local de desarrollo. En C25 la reemplaza `bootstrapIdentity`, que la lee del
+ * `IdentityStore` y manda a `/login` si no hay ninguna. Hasta entonces la app corre
+ * entera contra Dexie, sin cuenta y sin red.
+ */
+const DEV_IDENTITY = { userId: 'local', email: 'local@dispositivo' };
+
+const container = await createContainer(DEV_IDENTITY);
+
 createRoot(root).render(
   <StrictMode>
-    <Router />
+    <ContainerProvider container={container}>
+      <Router />
+    </ContainerProvider>
   </StrictMode>,
 );
