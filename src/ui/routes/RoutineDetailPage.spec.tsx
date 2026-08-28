@@ -215,3 +215,36 @@ describe('valores por omisión al planear', () => {
     expect(screen.getByLabelText('Serie 2 de Press de banca: repeticiones')).toHaveValue('5');
   });
 });
+
+describe('jerarquía de acciones', () => {
+  it('Empezar va antes que las series; duplicar y archivar, al final', async () => {
+    const user = userEvent.setup();
+    const store = makeStore();
+    mount(store, '/routines/rt-1');
+    await screen.findByRole('heading', { name: 'Torso A' });
+    await addExercise(user, 'Press de banca');
+
+    const buttons = screen.getAllByRole('button').map((b) => b.textContent);
+    const orden = (texto: string) => buttons.findIndex((t) => t?.includes(texto));
+
+    expect(orden('Empezar')).toBeLessThan(orden('Serie'));
+    expect(orden('Guardar rutina')).toBeLessThan(orden('Duplicar'));
+    expect(orden('Duplicar')).toBeLessThan(orden('Archivar'));
+  });
+
+  it('Empezar guarda lo que esté sin guardar antes de congelar la sesión', async () => {
+    const user = userEvent.setup();
+    const store = makeStore();
+    mount(store, '/routines/rt-1');
+    await screen.findByRole('heading', { name: 'Torso A' });
+
+    // Se agrega un ejercicio y se arranca sin pasar por "Guardar rutina".
+    await addExercise(user, 'Press de banca');
+    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+
+    await screen.findByRole('link', { name: 'Volver a Hoy' });
+    const active = await store.workouts.getActive();
+    expect(active?.exercises.map((e) => e.exerciseName)).toEqual(['Press de banca']);
+    expect((await store.routines.getFull('rt-1' as RoutineId))?.exercises).toHaveLength(1);
+  });
+});

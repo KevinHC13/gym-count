@@ -173,6 +173,10 @@ export const RoutineDetailPage = () => {
   const start = async () => {
     setError(null);
     try {
+      // El botón está arriba, antes de las series: si hay ediciones sin guardar se
+      // guardan primero, porque la sesión se congela desde el almacén y arrancaría con
+      // la rutina vieja.
+      if (!saved && edited.source !== edited.value) await updateRoutine(draft);
       const workoutId = await startWorkout(routineId);
       await navigate(`/session/${workoutId}`);
     } catch (caught) {
@@ -182,24 +186,9 @@ export const RoutineDetailPage = () => {
 
   return (
     <Screen title={draft.header.name} back={back}>
-      <div className="form__actions form__actions--row">
-        <button
-          type="button"
-          className="button"
-          onClick={() =>
-            void duplicateRoutine(routineId).then((copyId) => navigate(`/routines/${copyId}`))
-          }
-        >
-          <Copy size={16} aria-hidden="true" /> Duplicar
-        </button>
-        <button
-          type="button"
-          className="button"
-          onClick={() => void archiveRoutine(routineId).then(() => navigate('/routines'))}
-        >
-          Archivar
-        </button>
-      </div>
+      <button type="button" className="button button--primary" onClick={() => void start()}>
+        Empezar
+      </button>
 
       {draft.exercises.map((routineExercise, index) => (
         <section key={routineExercise.id} className="routine-exercise">
@@ -287,12 +276,28 @@ export const RoutineDetailPage = () => {
       <ErrorText error={error} />
       {saved && <p className="unit">Rutina guardada</p>}
 
-      <div className="form__actions">
-        <button type="button" className="button" onClick={() => void save()}>
-          Guardar rutina
+      <button type="button" className="button" onClick={() => void save()}>
+        Guardar rutina
+      </button>
+
+      <hr className="hairline" />
+
+      <div className="form__actions form__actions--row">
+        <button
+          type="button"
+          className="button"
+          onClick={() =>
+            void duplicateRoutine(routineId).then((copyId) => navigate(`/routines/${copyId}`))
+          }
+        >
+          <Copy size={16} aria-hidden="true" /> Duplicar
         </button>
-        <button type="button" className="button button--primary" onClick={() => void start()}>
-          Empezar
+        <button
+          type="button"
+          className="button"
+          onClick={() => void archiveRoutine(routineId).then(() => navigate('/routines'))}
+        >
+          Archivar
         </button>
       </div>
 
