@@ -8,3 +8,5 @@ export { makeDuplicateRoutine } from './duplicateRoutine';
 export { makeStartWorkout } from './startWorkout';
 export { makeResumeWorkout } from './resumeWorkout';
 export { makeFinishWorkout, makeAbandonWorkout } from './finishWorkout';
+export { makeLogSet, makeUncompleteSet, type LogSetInput, type LogSetResult } from './logSet';
+export { makeAddExtraSet, makeRemoveSet } from './addExtraSet';
