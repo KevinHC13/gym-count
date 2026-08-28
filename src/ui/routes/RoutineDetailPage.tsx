@@ -15,6 +15,13 @@ import { ErrorText } from '../components/ErrorText';
 import { Screen } from '../components/Screen';
 import { Sheet } from '../components/Sheet';
 
+/**
+ * Repeticiones por omisión de una serie nueva. 12 es un tope razonable para la mayoría
+ * del trabajo de hipertrofia y, sobre todo, deja la rutina lista para sugerir progresión
+ * sin que haya que escribir nada. Se cambia por serie.
+ */
+const DEFAULT_TARGET_REPS = 12;
+
 /** Número que puede quedar vacío: en una rutina, "sin objetivo" es un valor válido. */
 const numberOrNull = (raw: string): number | null => (raw.trim() === '' ? null : Number(raw));
 const show = (value: number | null): string => (value === null ? '' : String(value));
@@ -73,8 +80,15 @@ export const RoutineDetailPage = () => {
   }
   const draft = edited.value;
 
-  if (loaded.loading) return <Screen title="Rutina" />;
-  if (!draft) return <Screen title="Rutina">Esa rutina ya no existe</Screen>;
+  const back = { to: '/routines', label: 'rutinas' };
+
+  if (loaded.loading) return <Screen title="Rutina" back={back} />;
+  if (!draft)
+    return (
+      <Screen title="Rutina" back={back}>
+        Esa rutina ya no existe
+      </Screen>
+    );
 
   const nameOf = (exerciseId: string) =>
     catalog.find((e) => e.id === exerciseId)?.name ?? 'Ejercicio archivado';
@@ -117,7 +131,7 @@ export const RoutineDetailPage = () => {
           routineExerciseId: parentId,
           position: 1,
           setType: 'normal',
-          target: { repsMin: null, repsMax: null, weightKg: null },
+          target: { repsMin: null, repsMax: DEFAULT_TARGET_REPS, weightKg: null },
           targetRir: null,
         },
       ],
@@ -135,7 +149,10 @@ export const RoutineDetailPage = () => {
           routineExerciseId: parentId,
           position: siblings.length + 1,
           setType: last?.setType ?? 'normal',
-          target: last ? { ...last.target } : { repsMin: null, repsMax: null, weightKg: null },
+          // Una serie nueva hereda el objetivo de la anterior; la primera arranca en 12.
+          target: last
+            ? { ...last.target }
+            : { repsMin: null, repsMax: DEFAULT_TARGET_REPS, weightKg: null },
           targetRir: null,
         },
       ],
@@ -164,7 +181,7 @@ export const RoutineDetailPage = () => {
   };
 
   return (
-    <Screen title={draft.header.name}>
+    <Screen title={draft.header.name} back={back}>
       <div className="form__actions form__actions--row">
         <button
           type="button"

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import type { LoggedSet, WorkoutId } from '@/domain/models';
 import { roundTonnage, roundWeight, toDisplay } from '@/domain/rules/units';
 import { isEffective, setTonnage } from '@/domain/rules/volume';
@@ -37,8 +37,15 @@ export const WorkoutDetailPage = () => {
   const loaded = useLoad(() => store.workouts.getFull(workoutId), [store, workoutId]);
   const [editing, setEditing] = useState<LoggedSet | null>(null);
 
-  if (!settings) return <Screen title="Sesión" />;
-  if (!loaded.value) return <Screen title="Sesión">Esa sesión ya no existe</Screen>;
+  const back = { to: '/', label: 'Hoy' };
+
+  if (!settings) return <Screen title="Sesión" back={back} />;
+  if (!loaded.value)
+    return (
+      <Screen title="Sesión" back={back}>
+        Esa sesión ya no existe
+      </Screen>
+    );
 
   const { header, exercises, sets } = loaded.value;
   const unilateralBy = new Map(exercises.map((e) => [e.exerciseId, e.isUnilateral]));
@@ -56,7 +63,7 @@ export const WorkoutDetailPage = () => {
   };
 
   return (
-    <Screen title={header.routineName ?? 'Sesión libre'}>
+    <Screen title={header.routineName ?? 'Sesión libre'} back={back}>
       <p className="unit">
         {longDate(header.startedAt)} · {durationOf(header.startedAt, header.endedAt)} ·{' '}
         {effective.length} series · {roundTonnage(toDisplay(tonnageKg, settings.unit))}{' '}
@@ -85,10 +92,6 @@ export const WorkoutDetailPage = () => {
           </ul>
         </section>
       ))}
-
-      <Link to="/" className="button">
-        Volver a Hoy
-      </Link>
 
       {editing && (
         <Sheet title="Editar serie" onClose={() => setEditing(null)}>

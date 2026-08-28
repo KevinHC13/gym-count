@@ -49,7 +49,9 @@ describe('detalle de rutina', () => {
     await user.click(within(benchSection).getByRole('button', { name: /Serie$/ }));
     await user.click(within(benchSection).getByRole('button', { name: /Serie$/ }));
 
-    await user.type(screen.getByLabelText('Serie 1 de Press de banca: repeticiones'), '8');
+    const reps = screen.getByLabelText('Serie 1 de Press de banca: repeticiones');
+    await user.clear(reps);
+    await user.type(reps, '8');
 
     // Reordenar: Aperturas sube al primer lugar.
     await user.click(screen.getByRole('button', { name: 'Subir Aperturas' }));
@@ -84,7 +86,9 @@ describe('detalle de rutina', () => {
     expect(screen.queryByLabelText(/repeticiones mínimas/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/: peso/)).not.toBeInTheDocument();
 
-    await user.type(screen.getByLabelText('Serie 1 de Press de banca: repeticiones'), '8');
+    const reps = screen.getByLabelText('Serie 1 de Press de banca: repeticiones');
+    await user.clear(reps);
+    await user.type(reps, '8');
     await user.click(screen.getByRole('button', { name: 'Guardar rutina' }));
     await screen.findByText('Rutina guardada');
 
@@ -188,5 +192,26 @@ describe('lista de rutinas', () => {
 
     expect(await screen.findByRole('heading', { name: 'Pierna B' })).toBeInTheDocument();
     expect(await store.routines.list()).toHaveLength(1);
+  });
+});
+
+describe('valores por omisión al planear', () => {
+  it('una serie nueva nace con 12 repeticiones', async () => {
+    const user = userEvent.setup();
+    const store = makeStore();
+    mount(store, '/routines/rt-1');
+    await screen.findByRole('heading', { name: 'Torso A' });
+
+    await addExercise(user, 'Press de banca');
+    expect(screen.getByLabelText('Serie 1 de Press de banca: repeticiones')).toHaveValue('12');
+
+    // Y la siguiente hereda lo que tenga la anterior, no el valor por omisión.
+    const section = screen.getByRole('heading', { name: 'Press de banca' }).closest('section')!;
+    const reps = screen.getByLabelText('Serie 1 de Press de banca: repeticiones');
+    await user.clear(reps);
+    await user.type(reps, '5');
+    await user.click(within(section).getByRole('button', { name: /Serie$/ }));
+
+    expect(screen.getByLabelText('Serie 2 de Press de banca: repeticiones')).toHaveValue('5');
   });
 });

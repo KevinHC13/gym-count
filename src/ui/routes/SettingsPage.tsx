@@ -15,7 +15,9 @@ export const SettingsPage = () => {
   const [weight, setWeight] = useState('');
   const [error, setError] = useState<unknown>(null);
 
-  if (!settings) return <Screen title="Ajustes" />;
+  const back = { to: '/', label: 'Hoy' };
+
+  if (!settings) return <Screen title="Ajustes" back={back} />;
 
   const updateSettings = (patch: Partial<typeof settings>) =>
     void store.settings.put({ ...settings, ...patch });
@@ -35,7 +37,7 @@ export const SettingsPage = () => {
   const latest = bodyWeights.value?.at(-1) ?? null;
 
   return (
-    <Screen title="Ajustes">
+    <Screen title="Ajustes" back={back}>
       <section>
         <h2 className="section-title unit">Unidades y discos</h2>
         <label className="field">

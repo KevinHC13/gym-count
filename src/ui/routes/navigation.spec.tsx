@@ -111,3 +111,38 @@ describe('navegación', () => {
     expect(await screen.findByRole('link', { name: 'Pierna B' })).toBeInTheDocument();
   });
 });
+
+describe('flecha de atrás', () => {
+  it('está en las pantallas a las que no se llega por una pestaña', async () => {
+    const cases: [string, string][] = [
+      ['/routines/rt-1', 'Volver a rutinas'],
+      ['/progress/ex-1', 'Volver a progreso'],
+      ['/workouts/w-1', 'Volver a Hoy'],
+      ['/settings', 'Volver a Hoy'],
+    ];
+
+    for (const [path, label] of cases) {
+      const { view } = renderAt(path);
+      expect(await screen.findByRole('link', { name: label })).toBeInTheDocument();
+      view.unmount();
+    }
+  });
+
+  it('no está en las pestañas, que ya son la raíz', async () => {
+    for (const path of ['/', '/routines', '/progress', '/exercises']) {
+      const { view } = renderAt(path);
+      await screen.findByRole('navigation', { name: 'Secciones' });
+      expect(screen.queryByRole('link', { name: /^Volver a/ })).not.toBeInTheDocument();
+      view.unmount();
+    }
+  });
+
+  it('la flecha regresa a su pantalla', async () => {
+    const user = userEvent.setup();
+    renderAt('/settings');
+
+    await user.click(await screen.findByRole('link', { name: 'Volver a Hoy' }));
+
+    expect(await screen.findByRole('heading', { name: 'Hoy' })).toBeInTheDocument();
+  });
+});

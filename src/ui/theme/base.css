@@ -130,6 +130,13 @@ button {
 .screen__title {
   font-size: 24px;
   margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+/* La flecha de atrás se pega al borde: el pulgar la busca en la esquina. */
+.screen__header > .icon-link:first-child {
+  margin-left: calc(var(--unit) * -3);
 }
 
 .session__title {

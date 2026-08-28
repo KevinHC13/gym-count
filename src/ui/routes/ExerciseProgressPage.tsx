@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import type { ExerciseId } from '@/domain/models';
 import { roundE1rm, roundWeight, toDisplay } from '@/domain/rules/units';
 import { useContainer, useUseCases } from '../app/useContainer';
@@ -22,13 +22,15 @@ export const ExerciseProgressPage = () => {
   const exercise = useLoad(() => store.exercises.get(id), [store, id]);
   const progress = useLoad(() => getExerciseProgress(id), [id]);
 
-  if (!settings || !progress.value) return <Screen title="Progreso" />;
+  const back = { to: '/progress', label: 'progreso' };
+
+  if (!settings || !progress.value) return <Screen title="Progreso" back={back} />;
 
   const { metric, points, records } = progress.value;
   const unit = settings.unit;
 
   return (
-    <Screen title={exercise.value?.name ?? 'Ejercicio'}>
+    <Screen title={exercise.value?.name ?? 'Ejercicio'} back={back}>
       {points.length === 0 ? (
         <EmptyState text="Todavía no hay series registradas de este ejercicio" />
       ) : (
@@ -81,10 +83,6 @@ export const ExerciseProgressPage = () => {
           </section>
         </>
       )}
-
-      <Link to="/progress" className="button">
-        Volver a progreso
-      </Link>
     </Screen>
   );
 };
