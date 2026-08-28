@@ -2,7 +2,8 @@ import { render, type RenderResult } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { makeFixedClock, makeMemoryStore, makeSeqIds, type SeedData } from '@/adapters/memory';
 import { makeUseCases, type Container } from '@/app/container';
-import type { LocalStore } from '@/ports';
+import { makeBrowserTimer } from '@/adapters/browser';
+import type { LocalStore, Notifier, Timer } from '@/ports';
 import { ContainerProvider } from '@/ui/app/ContainerProvider';
 import { routes } from '@/ui/routes';
 
@@ -25,11 +26,26 @@ export const makeFakeWakeLock = () => {
   };
 };
 
+/** Notificador de mentira: cuenta avisos en vez de pedir permiso al navegador. */
+export const makeFakeNotifier = () => {
+  const notifier: Notifier & { finished: number } = {
+    finished: 0,
+    requestPermission: () => Promise.resolve(true),
+    restFinished: () => {
+      notifier.finished += 1;
+      return Promise.resolve();
+    },
+  };
+  return notifier;
+};
+
 export interface AppHarness {
   store: LocalStore;
   container: Container;
   view: RenderResult;
   wakeLock: ReturnType<typeof makeFakeWakeLock>['calls'];
+  timer: Timer;
+  notifier: ReturnType<typeof makeFakeNotifier>;
 }
 
 /**
@@ -39,12 +55,17 @@ export interface AppHarness {
 export function renderApp(
   path: string,
   seed: SeedData = {},
-  options: { store?: LocalStore; now?: string } = {},
+  options: { store?: LocalStore; now?: string; nowMs?: () => number } = {},
 ): AppHarness {
   const store = options.store ?? makeMemoryStore(seed);
   const clock = makeFixedClock(options.now ?? TEST_NOW);
   const ids = makeSeqIds('nuevo');
   const wakeLock = makeFakeWakeLock();
+  const notifier = makeFakeNotifier();
+  const timer = makeBrowserTimer({
+    notifier,
+    ...(options.nowMs ? { now: options.nowMs } : {}),
+  });
 
   const container: Container = {
     identity: { userId: 'u-test', email: 'yo@dispositivo' },
@@ -52,6 +73,8 @@ export function renderApp(
     clock,
     ids,
     wakeLock: wakeLock.port,
+    timer,
+    notifier,
     usecases: makeUseCases(store, ids, clock),
     close: () => {},
   };
@@ -62,5 +85,5 @@ export function renderApp(
     </ContainerProvider>,
   );
 
-  return { store, container, view, wakeLock: wakeLock.calls };
+  return { store, container, view, wakeLock: wakeLock.calls, timer, notifier };
 }

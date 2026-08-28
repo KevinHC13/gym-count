@@ -1,6 +1,12 @@
-import { makeBrowserWakeLock, makeSystemClock, makeUuidIds } from '@/adapters/browser';
+import {
+  makeBrowserNotifier,
+  makeBrowserTimer,
+  makeBrowserWakeLock,
+  makeSystemClock,
+  makeUuidIds,
+} from '@/adapters/browser';
 import { makeDexieStore, openGymDb, type GymDb } from '@/adapters/dexie';
-import type { Clock, Identity, Ids, LocalStore, WakeLock } from '@/ports';
+import type { Clock, Identity, Ids, LocalStore, Notifier, Timer, WakeLock } from '@/ports';
 import catalogJson from '@/seed/catalog.v1.json';
 import { makeApplySeed, parseSeedCatalog, type SeedResult } from './usecases/applySeed';
 import { makeArchiveExercise } from './usecases/archiveExercise';
@@ -32,6 +38,8 @@ export interface Container {
   clock: Clock;
   ids: Ids;
   wakeLock: WakeLock;
+  timer: Timer;
+  notifier: Notifier;
   usecases: UseCases;
   /** Cierra la base; la usa el cambio de usuario. */
   close: () => void;
@@ -103,6 +111,7 @@ export async function createContainer(identity: Identity): Promise<Container> {
   const ids = makeUuidIds();
   const db: GymDb = await openGymDb(identity.userId);
   const store = makeDexieStore(db, identity.userId, clock);
+  const notifier = makeBrowserNotifier();
 
   return {
     identity,
@@ -110,6 +119,8 @@ export async function createContainer(identity: Identity): Promise<Container> {
     clock,
     ids,
     wakeLock: makeBrowserWakeLock(),
+    timer: makeBrowserTimer({ notifier }),
+    notifier,
     usecases: makeUseCases(store, ids, clock),
     close: () => db.close(),
   };

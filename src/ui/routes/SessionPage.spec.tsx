@@ -279,3 +279,50 @@ describe('pantalla de sesión', () => {
     expect(await screen.findByText('No hay ninguna sesión en curso')).toBeInTheDocument();
   });
 });
+
+describe('temporizador de descanso', () => {
+  it('arranca solo al completar una serie, con el descanso del ejercicio', async () => {
+    const user = userEvent.setup();
+    openSession();
+    await screen.findByRole('heading', { name: 'Press de banca' });
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('listitem')[0]!.querySelector('button')!);
+    await user.type(screen.getByLabelText('Repeticiones'), '8');
+    await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
+
+    // 180 s es el descanso congelado en el ejercicio de la sesión.
+    expect(await screen.findByRole('status')).toHaveTextContent('3:00');
+  });
+
+  it('sumar y restar mueven el objetivo, y saltar lo apaga', async () => {
+    const user = userEvent.setup();
+    openSession();
+    await screen.findByRole('heading', { name: 'Press de banca' });
+    await user.click(screen.getAllByRole('listitem')[0]!.querySelector('button')!);
+    await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
+    await screen.findByRole('status');
+
+    await user.click(screen.getByRole('button', { name: '+15s' }));
+    expect(screen.getByRole('status')).toHaveTextContent('3:15');
+
+    await user.click(screen.getByRole('button', { name: '−15s' }));
+    expect(screen.getByRole('status')).toHaveTextContent('3:00');
+
+    await user.click(screen.getByRole('button', { name: 'saltar' }));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('el anillo expande a pantalla completa', async () => {
+    const user = userEvent.setup();
+    openSession();
+    await screen.findByRole('heading', { name: 'Press de banca' });
+    await user.click(screen.getAllByRole('listitem')[0]!.querySelector('button')!);
+    await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
+
+    await user.click(await screen.findByRole('button', { name: /Descanso 3:00\. Expandir/ }));
+
+    expect(screen.getByRole('button', { name: 'Contraer temporizador' })).toHaveTextContent('3:00');
+  });
+});

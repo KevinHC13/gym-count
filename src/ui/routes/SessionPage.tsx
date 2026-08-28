@@ -16,6 +16,7 @@ import { useLoad } from '../hooks/useLoad';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useWatch } from '../hooks/useWatch';
 import { ErrorText } from '../components/ErrorText';
+import { RestTimer } from '../components/RestTimer';
 import { SetRow } from '../components/SetRow';
 import { Sheet } from '../components/Sheet';
 
@@ -116,7 +117,7 @@ const ActionsSheet = ({
 };
 
 export const SessionPage = () => {
-  const { store, wakeLock } = useContainer();
+  const { store, wakeLock, timer, notifier } = useContainer();
   const { logSet, uncompleteSet, addExtraSet, getPreviousReference } = useUseCases();
 
   // La sesión vive en el almacén, no en memoria de la interfaz: por eso cerrar la app a
@@ -131,6 +132,7 @@ export const SessionPage = () => {
   const [openExerciseId, setOpenExerciseId] = useState<WorkoutExerciseId | null>(null);
   const [prBySet, setPrBySet] = useState<Record<string, 'e1rm' | 'reps'>>({});
   const [showActions, setShowActions] = useState(false);
+  const [restTotalMs, setRestTotalMs] = useState(0);
   const [error, setError] = useState<unknown>(null);
 
   useWakeLock(wakeLock);
@@ -179,6 +181,14 @@ export const SessionPage = () => {
     try {
       const result = await logSet({ setId: set.id, weightKg: set.weightKg, reps: set.reps });
       if (result?.pr) setPrBySet((previous) => ({ ...previous, [set.id]: result.pr! }));
+
+      // El descanso arranca solo al completar la serie: es el momento en que empieza,
+      // y pedirle al usuario que además pulse "iniciar" con las manos ocupadas sobra.
+      const exercise = exercises.find((e) => e.id === set.workoutExerciseId);
+      const restSeconds = exercise?.restSeconds ?? settings.defaultRestSeconds;
+      setRestTotalMs(restSeconds * 1000);
+      void notifier.requestPermission();
+      timer.start(restSeconds * 1000);
       // El foco pasa solo a la siguiente serie pendiente: entre series nadie quiere
       // buscar dónde tocar.
       const pending = setsOf(set.workoutExerciseId).find((s) => !s.isCompleted && s.id !== set.id);
@@ -296,6 +306,8 @@ export const SessionPage = () => {
           </section>
         );
       })}
+
+      <RestTimer timer={timer} totalMs={restTotalMs} />
 
       {showActions && (
         <ActionsSheet
