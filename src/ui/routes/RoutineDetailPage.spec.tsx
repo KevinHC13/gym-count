@@ -49,9 +49,7 @@ describe('detalle de rutina', () => {
     await user.click(within(benchSection).getByRole('button', { name: /Serie$/ }));
     await user.click(within(benchSection).getByRole('button', { name: /Serie$/ }));
 
-    await user.type(screen.getByLabelText('Serie 1 de Press de banca: repeticiones mínimas'), '6');
-    await user.type(screen.getByLabelText('Serie 1 de Press de banca: repeticiones máximas'), '8');
-    await user.type(screen.getByLabelText('Serie 1 de Press de banca: peso'), '80');
+    await user.type(screen.getByLabelText('Serie 1 de Press de banca: repeticiones'), '8');
 
     // Reordenar: Aperturas sube al primer lugar.
     await user.click(screen.getByRole('button', { name: 'Subir Aperturas' }));
@@ -70,16 +68,29 @@ describe('detalle de rutina', () => {
       'Fondos',
       'Extensión con cuerda',
     ]);
-    expect(screen.getByLabelText('Serie 1 de Press de banca: repeticiones mínimas')).toHaveValue(
-      '6',
-    );
-    expect(screen.getByLabelText('Serie 1 de Press de banca: repeticiones máximas')).toHaveValue(
-      '8',
-    );
-    expect(screen.getByLabelText('Serie 1 de Press de banca: peso')).toHaveValue('80');
-    expect(screen.getByLabelText('Serie 3 de Press de banca: peso')).toBeInTheDocument();
+    expect(screen.getByLabelText('Serie 1 de Press de banca: repeticiones')).toHaveValue('8');
+    expect(screen.getByLabelText('Serie 3 de Press de banca: repeticiones')).toBeInTheDocument();
     // Interacción larga: se le da margen para no depender de la carga de la máquina.
   }, 20_000);
+
+  it('la rutina solo pide repeticiones: ni peso ni mínimo', async () => {
+    const user = userEvent.setup();
+    const store = makeStore();
+    mount(store, '/routines/rt-1');
+    await screen.findByRole('heading', { name: 'Torso A' });
+    await addExercise(user, 'Press de banca');
+
+    expect(screen.getByLabelText('Serie 1 de Press de banca: repeticiones')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/repeticiones mínimas/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/: peso/)).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Serie 1 de Press de banca: repeticiones'), '8');
+    await user.click(screen.getByRole('button', { name: 'Guardar rutina' }));
+    await screen.findByText('Rutina guardada');
+
+    const saved = await store.routines.getFull('rt-1' as RoutineId);
+    expect(saved?.sets[0]?.target).toEqual({ repsMin: null, repsMax: 8, weightKg: null });
+  });
 
   it('quitar un ejercicio se lleva sus series', async () => {
     const user = userEvent.setup();

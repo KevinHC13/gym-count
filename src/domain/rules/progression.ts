@@ -11,7 +11,11 @@ export interface Suggestion {
  * Sugerencia de progresión sobre la sesión anterior. Se muestra como texto discreto,
  * nunca precargada en el campo: la app sugiere, el usuario decide.
  *
- * Sin rango objetivo o sin historial no hay sugerencia. La app no inventa
+ * El objetivo mínimo es opcional. Con solo `repsMax` la regla es la que usa la interfaz:
+ * si todas las series llegaron a ese tope, toca subir peso; si no, buscar una repetición
+ * más al mismo peso.
+ *
+ * Sin objetivo de repeticiones o sin historial no hay sugerencia. La app no inventa
  * recomendaciones sobre datos que no tiene. Ver documento 04 §9.
  */
 export function suggestNext(
@@ -31,7 +35,9 @@ export function suggestNext(
 
   const allHitTop = ref.every((s) => (s.reps ?? 0) >= repsMax);
   if (allHitTop) {
-    return { weightKg: weightKg + incrementKg, reps: repsMin ?? 0, reason: 'subir' };
+    // Al subir el peso el objetivo sigue siendo el mismo: llegar al tope otra vez. Sin
+    // mínimo definido, el tope es la única meta que hay.
+    return { weightKg: weightKg + incrementKg, reps: repsMin ?? repsMax, reason: 'subir' };
   }
 
   const anyBelowMin = repsMin !== null && ref.some((s) => (s.reps ?? 0) < repsMin);

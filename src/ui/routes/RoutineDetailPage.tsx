@@ -225,30 +225,10 @@ export const RoutineDetailPage = () => {
               <li key={set.id} className="planned-set">
                 <span className="unit">{setIndex + 1}</span>
                 <label className="planned-set__field">
-                  <span className="unit">reps mín</span>
+                  <span className="unit">repeticiones</span>
                   <input
                     inputMode="numeric"
-                    aria-label={`Serie ${setIndex + 1} de ${nameOf(routineExercise.exerciseId)}: repeticiones mínimas`}
-                    value={show(set.target.repsMin)}
-                    onChange={(event) =>
-                      patch({
-                        sets: draft.sets.map((s) =>
-                          s.id === set.id
-                            ? {
-                                ...s,
-                                target: { ...s.target, repsMin: numberOrNull(event.target.value) },
-                              }
-                            : s,
-                        ),
-                      })
-                    }
-                  />
-                </label>
-                <label className="planned-set__field">
-                  <span className="unit">reps máx</span>
-                  <input
-                    inputMode="numeric"
-                    aria-label={`Serie ${setIndex + 1} de ${nameOf(routineExercise.exerciseId)}: repeticiones máximas`}
+                    aria-label={`Serie ${setIndex + 1} de ${nameOf(routineExercise.exerciseId)}: repeticiones`}
                     value={show(set.target.repsMax)}
                     onChange={(event) =>
                       patch({
@@ -257,26 +237,6 @@ export const RoutineDetailPage = () => {
                             ? {
                                 ...s,
                                 target: { ...s.target, repsMax: numberOrNull(event.target.value) },
-                              }
-                            : s,
-                        ),
-                      })
-                    }
-                  />
-                </label>
-                <label className="planned-set__field">
-                  <span className="unit">kg</span>
-                  <input
-                    inputMode="decimal"
-                    aria-label={`Serie ${setIndex + 1} de ${nameOf(routineExercise.exerciseId)}: peso`}
-                    value={show(set.target.weightKg)}
-                    onChange={(event) =>
-                      patch({
-                        sets: draft.sets.map((s) =>
-                          s.id === set.id
-                            ? {
-                                ...s,
-                                target: { ...s.target, weightKg: numberOrNull(event.target.value) },
                               }
                             : s,
                         ),
@@ -294,6 +254,8 @@ export const RoutineDetailPage = () => {
               </li>
             ))}
           </ul>
+
+          <p className="unit">El peso no se planea: sale de la vez pasada y de la sugerencia</p>
 
           <button type="button" className="button" onClick={() => addSet(routineExercise.id)}>
             <Plus size={16} aria-hidden="true" /> Serie

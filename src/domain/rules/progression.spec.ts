@@ -30,8 +30,29 @@ describe('suggestNext', () => {
     });
   });
 
-  it('no sugiere nada sin rango objetivo', () => {
+  describe('con solo el tope de repeticiones, que es lo que pide la rutina', () => {
+    const soloTope = aTarget({ repsMax: 8 });
+
+    it('sube el peso cuando todas las series llegaron al tope', () => {
+      expect(suggestNext([set(8), set(8)], soloTope, 2.5)).toEqual({
+        weightKg: 42.5,
+        reps: 8,
+        reason: 'subir',
+      });
+    });
+
+    it('pide una repetición más mientras no se llegue al tope', () => {
+      expect(suggestNext([set(6), set(7)], soloTope, 2.5)).toEqual({
+        weightKg: 40,
+        reps: 7,
+        reason: 'mantener',
+      });
+    });
+  });
+
+  it('no sugiere nada sin tope de repeticiones', () => {
     expect(suggestNext([set(8)], aTarget({ repsMin: 6 }), 2.5)).toBeNull();
+    expect(suggestNext([set(8)], aTarget(), 2.5)).toBeNull();
   });
 
   it('no sugiere nada sin historial efectivo', () => {
