@@ -1,6 +1,6 @@
-import { makeSystemClock, makeUuidIds } from '@/adapters/browser';
+import { makeBrowserWakeLock, makeSystemClock, makeUuidIds } from '@/adapters/browser';
 import { makeDexieStore, openGymDb, type GymDb } from '@/adapters/dexie';
-import type { Clock, Identity, Ids, LocalStore } from '@/ports';
+import type { Clock, Identity, Ids, LocalStore, WakeLock } from '@/ports';
 import catalogJson from '@/seed/catalog.v1.json';
 import { makeApplySeed, parseSeedCatalog, type SeedResult } from './usecases/applySeed';
 import { makeArchiveExercise } from './usecases/archiveExercise';
@@ -11,6 +11,7 @@ import { makeCreateGroup } from './usecases/createGroup';
 import { makeCreateRoutine } from './usecases/createRoutine';
 import { makeDeleteExercise } from './usecases/deleteExercise';
 import { makeDuplicateRoutine } from './usecases/duplicateRoutine';
+import { makeGetPreviousReference } from './usecases/getPreviousReference';
 import { makeAbandonWorkout, makeFinishWorkout } from './usecases/finishWorkout';
 import { makeLogSet, makeUncompleteSet } from './usecases/logSet';
 import {
@@ -30,6 +31,7 @@ export interface Container {
   store: LocalStore;
   clock: Clock;
   ids: Ids;
+  wakeLock: WakeLock;
   usecases: UseCases;
   /** Cierra la base; la usa el cambio de usuario. */
   close: () => void;
@@ -49,6 +51,7 @@ export interface UseCases {
   duplicateRoutine: ReturnType<typeof makeDuplicateRoutine>;
   archiveRoutine: ReturnType<typeof makeArchiveRoutine>;
   startWorkout: ReturnType<typeof makeStartWorkout>;
+  getPreviousReference: ReturnType<typeof makeGetPreviousReference>;
   resumeWorkout: ReturnType<typeof makeResumeWorkout>;
   finishWorkout: ReturnType<typeof makeFinishWorkout>;
   abandonWorkout: ReturnType<typeof makeAbandonWorkout>;
@@ -80,6 +83,7 @@ export function makeUseCases(store: LocalStore, ids: Ids, clock: Clock): UseCase
     duplicateRoutine: makeDuplicateRoutine(store, ids),
     archiveRoutine: makeArchiveRoutine(store),
     startWorkout: makeStartWorkout(store, ids, clock),
+    getPreviousReference: makeGetPreviousReference(store),
     resumeWorkout: makeResumeWorkout(store),
     finishWorkout: makeFinishWorkout(store, clock),
     abandonWorkout: makeAbandonWorkout(store),
@@ -105,6 +109,7 @@ export async function createContainer(identity: Identity): Promise<Container> {
     store,
     clock,
     ids,
+    wakeLock: makeBrowserWakeLock(),
     usecases: makeUseCases(store, ids, clock),
     close: () => db.close(),
   };

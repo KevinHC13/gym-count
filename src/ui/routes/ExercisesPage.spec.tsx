@@ -1,19 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router';
-import { makeFixedClock, makeMemoryStore, makeSeqIds } from '@/adapters/memory';
-import { makeUseCases, type Container } from '@/app/container';
 import type { ExerciseId, GroupId } from '@/domain/models';
 import { aGroup, anExercise } from '@/testing/factories';
-import { ContainerProvider } from '../app/ContainerProvider';
-import { routes } from './index';
+import { renderApp } from '@/testing/renderApp';
 
 const CHEST = 'g-chest' as GroupId;
 const BACK = 'g-back' as GroupId;
 
-const renderCatalog = () => {
-  const store = makeMemoryStore({
+const renderCatalog = () =>
+  renderApp('/exercises', {
     groups: [
       aGroup({ id: CHEST, name: 'Pecho', sortOrder: 10 }),
       aGroup({ id: BACK, name: 'Espalda', sortOrder: 20 }),
@@ -29,25 +25,6 @@ const renderCatalog = () => {
       }),
     ],
   });
-  const clock = makeFixedClock('2026-08-24T18:00:00.000Z');
-  const ids = makeSeqIds('nuevo');
-  const container: Container = {
-    identity: { userId: 'u-test', email: 'yo@dispositivo' },
-    store,
-    clock,
-    ids,
-    usecases: makeUseCases(store, ids, clock),
-    close: () => {},
-  };
-
-  render(
-    <ContainerProvider container={container}>
-      <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/exercises'] })} />
-    </ContainerProvider>,
-  );
-
-  return { store };
-};
 
 describe('pantalla de ejercicios', () => {
   it('agrupa por grupo muscular en el orden del catálogo', async () => {

@@ -535,3 +535,26 @@ button {
   border: 1px solid var(--hairline-firm);
   color: inherit;
 }
+
+/* ── Pantalla de sesión ───────────────────────────────────────────────────── */
+
+.session-exercise {
+  display: flex;
+  flex-direction: column;
+  gap: var(--unit);
+}
+
+.session-exercise .row-list {
+  margin-top: calc(var(--unit) * 2);
+}
+
+.suggestion {
+  margin: 0;
+  color: var(--iron);
+  font-size: 13px;
+}
+
+.button:disabled {
+  color: var(--iron-dim);
+  border-color: var(--hairline);
+}

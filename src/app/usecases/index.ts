@@ -20,3 +20,4 @@ export {
 export { makeApplySeed, parseSeedCatalog, type SeedCatalog, type SeedResult } from './applySeed';
 export { makeUpdateExercise, makeUnarchiveExercise } from './updateExercise';
 export { makeArchiveRoutine } from './archiveRoutine';
+export { makeGetPreviousReference, type PreviousReference } from './getPreviousReference';

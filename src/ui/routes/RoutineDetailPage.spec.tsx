@@ -1,14 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router';
-import { makeFixedClock, makeMemoryStore, makeSeqIds } from '@/adapters/memory';
-import { makeUseCases, type Container } from '@/app/container';
+import { makeMemoryStore } from '@/adapters/memory';
 import type { ExerciseId, GroupId, RoutineId } from '@/domain/models';
 import type { LocalStore } from '@/ports';
 import { aGroup, aRoutine, anExercise } from '@/testing/factories';
-import { ContainerProvider } from '../app/ContainerProvider';
-import { routes } from './index';
+import { renderApp } from '@/testing/renderApp';
 
 const CHEST = 'g-chest' as GroupId;
 const CATALOG = ['Press de banca', 'Aperturas', 'Fondos', 'Extensión con cuerda', 'Remo'];
@@ -24,24 +21,7 @@ const makeStore = () =>
 
 /** Monta la app en la ruta dada. Se puede volver a montar con el mismo almacén, que es
  * lo que hace un "recargar la página". */
-const mount = (store: LocalStore, path: string) => {
-  const clock = makeFixedClock('2026-08-24T18:00:00.000Z');
-  const ids = makeSeqIds('nuevo');
-  const container: Container = {
-    identity: { userId: 'u-test', email: 'yo@dispositivo' },
-    store,
-    clock,
-    ids,
-    usecases: makeUseCases(store, ids, clock),
-    close: () => {},
-  };
-  const view = render(
-    <ContainerProvider container={container}>
-      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
-    </ContainerProvider>,
-  );
-  return view;
-};
+const mount = (store: LocalStore, path: string) => renderApp(path, {}, { store }).view;
 
 const addExercise = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
   await user.click(screen.getByRole('button', { name: /Ejercicio$/ }));

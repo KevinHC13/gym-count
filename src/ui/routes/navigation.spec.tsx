@@ -1,42 +1,18 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router';
-import { makeFixedClock, makeMemoryStore, makeSeqIds } from '@/adapters/memory';
-import { makeUseCases, type Container } from '@/app/container';
 import type { RoutineId, WorkoutId } from '@/domain/models';
+import type { SeedData } from '@/adapters/memory';
+import { renderApp } from '@/testing/renderApp';
 import { aRoutine } from '@/testing/factories';
-import { ContainerProvider } from '../app/ContainerProvider';
-import { routes } from './index';
 
 const NOW = '2026-08-24T18:00:00.000Z';
 
-/**
- * La interfaz se monta sobre el almacén en memoria. Es la otra mitad de la apuesta de la
- * arquitectura: los componentes reciben casos de uso, no una base de datos, así que un
- * test de navegación no necesita IndexedDB.
- */
-const renderAt = (path: string, seed: Parameters<typeof makeMemoryStore>[0] = {}) => {
-  const store = makeMemoryStore(seed);
-  const clock = makeFixedClock(NOW);
-  const ids = makeSeqIds();
-  const container: Container = {
-    identity: { userId: 'u-test', email: 'yo@dispositivo' },
-    store,
-    clock,
-    ids,
-    usecases: makeUseCases(store, ids, clock),
-    close: () => {},
-  };
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-
-  render(
-    <ContainerProvider container={container}>
-      <RouterProvider router={router} />
-    </ContainerProvider>,
-  );
-
-  return { container, router };
+/** La interfaz se monta sobre el almacén en memoria: componentes reales, casos de uso
+ * reales, sin IndexedDB. */
+const renderAt = (path: string, seed: SeedData = {}) => {
+  const { view } = renderApp(path, seed);
+  return { view };
 };
 
 describe('navegación', () => {
@@ -52,28 +28,27 @@ describe('navegación', () => {
     ];
 
     for (const [path, heading] of cases) {
-      const { router } = renderAt(path);
+      const { view } = renderAt(path);
       expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument();
-      expect(router.state.location.pathname).toBe(path);
-      screen.getByRole('heading', { name: heading }).remove();
+      view.unmount();
     }
   });
 
   it('la navegación inferior lleva a cada pestaña', async () => {
     const user = userEvent.setup();
-    const { router } = renderAt('/');
+    renderAt('/');
 
     await user.click(screen.getByRole('link', { name: 'Rutinas' }));
-    expect(router.state.location.pathname).toBe('/routines');
+    expect(await screen.findByRole('heading', { name: 'Rutinas' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: 'Progreso' }));
-    expect(router.state.location.pathname).toBe('/progress');
+    expect(await screen.findByRole('heading', { name: 'Progreso' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: 'Ejercicios' }));
-    expect(router.state.location.pathname).toBe('/exercises');
+    expect(await screen.findByRole('heading', { name: 'Ejercicios' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: 'Hoy' }));
-    expect(router.state.location.pathname).toBe('/');
+    expect(await screen.findByRole('heading', { name: 'Hoy' })).toBeInTheDocument();
   });
 
   it('la sesión no muestra la navegación inferior', () => {
