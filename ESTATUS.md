@@ -1,0 +1,180 @@
+# Estatus del desarrollo
+
+Última actualización: 2026-08-28 · rama `feat/domain` · 24 commits sobre `main`.
+
+## Resumen en una línea
+
+**Terminadas las fases 0 a 5 del plan (C1–C24).** La app ya sirve para entrenar de
+principio a fin: catálogo, rutinas, sesión con referencia de la vez pasada, temporizador,
+historial y progreso — todo local, sin cuenta y sin red. Falta autenticación (fase 6),
+sincronización (fase 7) y cierre (fase 8).
+
+```
+npm run check   # typecheck + lint + test → verde
+npm run build   # verde, PWA generada
+```
+
+347 pruebas en 32 archivos · 139 archivos de código · ~12 000 líneas.
+
+## Avance contra el plan (`docs/06`)
+
+| Fase                       | Commits | Estado           |
+| -------------------------- | ------- | ---------------- |
+| 0 · Andamiaje              | C1–C3   | ✅ (venía hecho) |
+| 1 · Dominio                | C4–C7   | ✅               |
+| 2 · Puertos y memoria      | C8–C10  | ✅               |
+| 3 · Casos de uso de sesión | C11–C13 | ✅               |
+| 4 · Adaptador Dexie        | C14–C17 | ✅               |
+| 5 · Interfaz local         | C18–C24 | ✅               |
+| 6 · Autenticación          | C25–C26 | ⬜ pendiente     |
+| 7 · Sincronización         | C27–C30 | ⬜ pendiente     |
+| 8 · Cierre                 | C31–C32 | ⬜ pendiente     |
+
+Detalle de lo terminado:
+
+| Commit  | Qué dejó funcionando                                                           |
+| ------- | ------------------------------------------------------------------------------ |
+| C4      | Modelos, ids marcados, `DomainError`                                           |
+| C5      | `e1rm`, tonelaje, series efectivas, unidades, `weekKey`, discos                |
+| C6      | `buildWorkoutFromRoutine` (el snapshot de sesión)                              |
+| C7      | `suggestNext`, métrica de progreso, serie representante, récords               |
+| C8      | Todos los puertos, solo tipos                                                  |
+| C9      | `makeMemoryStore`, `makeFixedClock`, `makeSeqIds`                              |
+| C10     | Casos de uso de catálogo y rutinas                                             |
+| C11–C13 | Sesión completa: ciclo de vida, captura, modificación en vivo                  |
+| C14     | Base Dexie por usuario, records, mappers                                       |
+| C15     | Outbox con coalescencia, anulación create+delete, cuarentena, `describeOp`     |
+| C16     | Repos de Dexie; las suites de C10–C13 corren sin cambios contra Dexie          |
+| C17     | Consultas de historial sobre `[exerciseId+performedAt]`                        |
+| C18     | Cascarón, rutas, contexto del contenedor, errores en español                   |
+| C19     | Semilla (10 grupos, 19 ejercicios) y pantalla de ejercicios                    |
+| C20     | Rutinas: lista, detalle, series, reordenar, duplicar, archivar                 |
+| C21     | `SetRow`, `NumberField`, `PlateBar` y `/dev/components`                        |
+| C22     | Pantalla de sesión completa con Wake Lock                                      |
+| C23     | Temporizador de descanso con timestamp objetivo                                |
+| C24     | Historial, detalle de sesión editable, gráfica, volumen semanal, peso corporal |
+
+Después de C24 hay tres commits de ajuste nacidos del uso real: planear solo
+repeticiones, 12 por omisión más flecha de atrás, y subir "Empezar" sobre duplicar y
+archivar.
+
+## Criterios de terminado del v1 (`docs/00` §6)
+
+| #   | Criterio                                                        | Estado                                   |
+| --- | --------------------------------------------------------------- | ---------------------------------------- |
+| 1   | PWA instalable y usable en modo avión                           | 🟡 la app corre local; falta login (C25) |
+| 2   | Sesión offline, cerrar a media sesión y continuar               | ✅ con test                              |
+| 3   | Recuperar red y ver "sincronizado"                              | ⬜ fase 7                                |
+| 4   | Misma sesión histórica en un segundo dispositivo                | ⬜ fase 7                                |
+| 5   | Editar rutina sin alterar un entrenamiento pasado               | ✅ con test                              |
+| 6   | Ver la referencia de la última vez, aunque venga de otra rutina | ✅ con test                              |
+| 7   | Temporizador notifica en segundo plano                          | ✅ probado con reloj falso               |
+| 8   | Gráfica de e1RM con 4 sesiones cuadrando a mano                 | ✅ con test                              |
+| 9   | Exportar, borrar, reimportar idéntico                           | ⬜ C31                                   |
+
+## Qué hay en cada capa
+
+```
+domain/     modelos, ids marcados, errores; reglas: e1rm, volume, units, week,
+            plates, progression, progress, records, reports, buildWorkout, names
+ports/      Watchable, Result, LocalStore/Repos (+SeedRepo), SyncGateway, OutboxPort,
+            SyncMetaPort, AuthPort, IdentityStore, Clock, Ids, Timer, Notifier,
+            NetworkPort, WakeLock
+app/        23 casos de uso, container.ts, sync/describe.ts
+adapters/   memory (store, clock, ids, emitter) · dexie (db, records, mappers, store,
+            outbox, tx, payloads, watch) · browser (clock/ids, timer, notifier, wakelock)
+ui/         11 rutas, componentes de sesión, hooks (useWatch, useLoad, useWakeLock)
+seed/       catalog.v1.json
+testing/    factories, stores (describe.each), renderApp
+```
+
+Rutas vivas: `/`, `/routines`, `/routines/:id`, `/progress`, `/progress/:exerciseId`,
+`/workouts/:id`, `/exercises`, `/settings`, `/session/:id`, más `/dev/tokens` y
+`/dev/components`.
+
+Carpetas vacías a propósito: `adapters/supabase/` (fase 7) y `adapters/dexie/repos/`
+(los repos quedaron en un solo `store.ts`, ver decisión 5).
+
+## Decisiones tomadas que se apartan de los documentos
+
+Los documentos son normativos, así que estas diferencias son deuda explícita, no
+descuido. Cada una tiene su razón.
+
+1. **`docs/06` (C21) tiene un error aritmético.** Dice que 102.5 kg con barra de 20 son
+   `25+15+2.5` por lado, pero eso suma 105. Lo correcto es `25+15+1.25`. El código y su
+   test usan lo correcto; el documento sigue mal.
+2. **`detectPr` no aplica el tope de 15 repeticiones en la métrica `reps`.** El
+   documento 04 §7 lo lista como condición general, pero eso anularía todo récord de
+   dominadas o fondos, que viven arriba de 15. Se aplica solo a la rama de e1RM.
+3. **La rutina planea solo repeticiones.** No pide peso ni mínimo (decisión del uso
+   real). Las columnas `target_weight` y `target_reps_min` siguen en el esquema y se
+   copian a la sesión, pero la interfaz las deja en `null`. **`docs/05` §4.2 y `docs/01`
+   §4.3 describen el comportamiento viejo.**
+4. **Agregado el puerto `SeedRepo`.** `applySeed` necesita el `seedKey`, que es metadato
+   de persistencia y no está en los modelos de dominio; comparar por nombre habría roto
+   el requisito de respetar los renombres.
+5. **Los repos de Dexie viven en `store.ts`, no en `repos/`.** Comparten los ayudantes
+   de metadatos, transacción y outbox; separarlos en siete archivos habría exigido pasar
+   ese contexto a mano en cada uno.
+6. **Puertos añadidos que el documento 02 no listaba:** `WorkoutRepo.deleteExercise`,
+   `GroupRepo.get`/`hasExercises`, `SyncMetaPort` (los cursores de pull no tenían dónde
+   vivir) y `syncedAt` en los registros de Dexie (ver riesgo 1).
+7. **`Ids.newId` es propiedad y no método**, porque se pasa suelto a
+   `buildWorkoutFromRoutine` y un método desligado de su objeto es un error.
+8. **`deleteExercise` también bloquea si una rutina usa el ejercicio**, reutilizando
+   `EJERCICIO_CON_HISTORIAL` con `meta.reason: 'historial' | 'rutina'`. Sin eso, el
+   borrado local pasaría y el push a Supabase se iría a cuarentena por llave foránea.
+9. **Los `*.spec.ts` tienen apagadas las reglas de capa** (`boundaries/dependencies` y
+   `no-restricted-imports`). Es la única grieta, y es la que el propio `docs/07` §5.2
+   describe: la suite de casos de uso importa los adaptadores para correr contra los dos.
+10. **Ajustes no es una quinta pestaña**, se entra desde Hoy: cuatro pestañas ya dejan el
+    área táctil justa en un teléfono.
+
+## Riesgos y trampas conocidas
+
+1. **El pull tiene que sellar `syncedAt` (C29).** Las filas locales llevan una marca
+   local `syncedAt` que el outbox usa para distinguir "creé esto y lo borré antes de
+   sincronizar" (se anula) de "esto ya está en el servidor y lo borré" (el delete tiene
+   que viajar). Si el pull no la escribe en lo que llega de remoto, **los borrados de
+   filas bajadas del servidor nunca se sincronizarían.** Está anotado en
+   `adapters/dexie/outbox.ts`.
+2. **Dexie pierde la transacción si se usan las tablas de la base.** Su forma de saber
+   qué transacción está activa es una zona que solo sobrevive un microtask, y la cadena
+   de funciones async de los repos la consume: a la tercera escritura llega
+   `PrematureCommitError`. Por eso `adapters/dexie/tx.ts` toma las tablas del objeto
+   `Transaction`. **Nada de `Promise.all` dentro de una transacción** por la misma razón.
+3. **El test de rendimiento de `lastSessionOf` mide la mejor de cinco corridas.** Con
+   `fake-indexeddb` bajo carga, una sola medición contra 20 ms es inestable.
+4. **La identidad de desarrollo está clavada en `main.tsx`** (`userId: 'local'`). C25 la
+   reemplaza por `bootstrapIdentity`.
+5. **Supabase local no está cableado**: no hay carpeta `supabase/` ni scripts `db:*`.
+
+## Lo siguiente
+
+Orden sugerido:
+
+1. **Usar la app en serio una o dos semanas** antes de C25, como recomienda `docs/06`. Ya
+   salieron tres cambios de interfaz del primer día de uso.
+2. **Actualizar `docs/01` §4.3 y `docs/05` §4.2** con el planeamiento solo por
+   repeticiones, y corregir el error de discos de `docs/06` (C21).
+3. **C25 · Identidad local y adaptador de auth**: `IdentityStore` en Dexie,
+   `makeSupabaseAuth`, pantallas de login y registro, `bootstrap`.
+4. **C26 · Cuenta y sesiones**, incluido el bloqueo por outbox pendiente.
+5. **C27–C30 · Sincronización**, arrancando por las migraciones y RLS.
+
+## Cómo trabajar aquí
+
+```bash
+npm run dev          # Vite en :5173, service worker activo
+npm run check        # typecheck + lint + test — antes de cada commit
+npx vitest run <ruta>            # un archivo
+npx vitest run -t "nombre"       # un test
+```
+
+Dos advertencias de proceso, aprendidas a golpes:
+
+- **Verifica el código de salida de `npm run check`.** Con `| tail` se pierde y un commit
+  puede pasar con pruebas en rojo (ya ocurrió una vez, corregido con `--amend`).
+- **La suite de casos de uso corre con `describe.each(storeCases)`** contra memoria y
+  Dexie. Si un test necesita ramificar entre implementaciones, el puerto está mal
+  diseñado: se corrige el puerto, no el test.
