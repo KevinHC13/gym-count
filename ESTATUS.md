@@ -152,9 +152,14 @@ descuido. Cada una tiene su razón.
     para peso y repeticiones, pero a 390 px la fila lleva además unidad, `×`, referencia
     y el botón de completar: a 56 px el número se encimaba con el stepper. El stepper
     abierto usa 40 px, que es donde se lee el dato mientras se captura.
-12. **El botón principal de la rutina no está fijo abajo** (`docs/05` §4.2), sino arriba,
+12. **La fila activa no se invierte a `--chalk`** (`docs/05` §3.1). Un bloque crema de
+    media pantalla era el único elemento brillante de una app oscura y se leía como una
+    tarjeta encima del contenido, justo lo que el §2.3 prohíbe. Ahora se levanta con
+    `--surface-raised` más el indicador de 3 px, y el crema queda reservado para el botón
+    de completar, que es la acción.
+13. **El botón principal de la rutina no está fijo abajo** (`docs/05` §4.2), sino arriba,
     como lo dejó el commit e7c47da tras el uso real.
-13. **Falta la barra lateral de escritorio de `docs/05` §5** (≥ 900 px). Por ahora la
+14. **Falta la barra lateral de escritorio de `docs/05` §5** (≥ 900 px). Por ahora la
     navegación inferior se limita a los 560 px de la columna de contenido, que era el
     defecto visible: las pestañas se iban a las esquinas de un monitor.
 

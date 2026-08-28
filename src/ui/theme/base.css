@@ -475,8 +475,9 @@ button {
 
 .number-field__value {
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--unit);
   min-width: 0;
   flex: 1;
 }
@@ -485,10 +486,14 @@ button {
   overflow: hidden;
 }
 
+/* Número y unidad son un solo dato: van juntos y centrados entre sus dos botones. El
+   ancho es fijo en cifras para que el par no se mueva al pasar de 8 a 112.5. */
 .number-field__value input {
-  width: 100%;
+  width: 5ch;
+  max-width: 100%;
   min-width: 0;
-  text-align: center;
+  flex: 0 1 auto;
+  text-align: right;
   font-size: 40px;
   line-height: 1.1;
   background: none;
@@ -499,6 +504,12 @@ button {
 
 .number-field__value input::placeholder {
   color: var(--iron-dim);
+}
+
+.number-field__value .unit {
+  flex: none;
+  width: 4ch;
+  text-align: left;
 }
 
 /* Sin flechas nativas: el stepper es el nuestro. */
@@ -553,13 +564,18 @@ button {
  * `--hairline-firm` (claro sobre oscuro) los botones del stepper y el de completar
  * desaparecían y quedaba una caja crema con signos flotando.
  */
+/*
+ * La fila activa se levanta, no se invierte. El fondo `--chalk` del documento 05 §3.1
+ * era el único elemento brillante de una app oscura y se leía como una tarjeta pegada
+ * encima del contenido: chrome gritando por encima del dato. Ahora dice "aquí" con lo
+ * que el resto de la app ya usa —superficie, hairline y el indicador de 3 px— y los
+ * controles visibles hacen el resto, que son la señal más honesta de que esta es la
+ * serie que se está capturando.
+ */
 .set-row--activa {
-  --hairline-firm: rgba(23, 24, 26, 0.28);
-  --iron: #5f6158;
-  --iron-dim: #6a6c66;
-  background: var(--chalk);
-  color: var(--canvas);
+  background: var(--surface-raised);
   border-left-color: var(--plate-20);
+  border-bottom-color: var(--hairline-firm);
   animation: set-activa 180ms cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -573,7 +589,6 @@ button {
   }
 }
 
-.set-row--activa .unit,
 .set-row--completada .set-row__reference {
   color: inherit;
 }
@@ -635,6 +650,9 @@ button {
   flex-direction: column;
   gap: calc(var(--unit) * 2);
   flex: 1;
+  /* A 560 px el stepper se estiraba y el número quedaba a un palmo de sus botones. */
+  max-width: 340px;
+  min-width: 0;
 }
 
 .set-row__reference {
@@ -652,6 +670,24 @@ button {
   color: var(--iron-dim);
   border-color: var(--hairline);
   cursor: default;
+}
+
+/* Con dos steppers apilados, un cuadro de 48 px centrado quedaba flotando en medio de
+   la nada. Abierta la serie, el botón toma el alto de la fila: confirma la fila entera. */
+.set-row--activa .set-row__complete {
+  align-self: stretch;
+  height: auto;
+  /* Del ancho de los botones del stepper: la fila abierta tiene tres columnas, no dos y
+     media. Sin relleno propio, porque una caja más oscura que su fila se lee como hueco. */
+  width: 56px;
+  background: none;
+}
+
+/* Habilitado es la acción de la pantalla: se ve como un botón, no como un hueco. */
+.set-row--activa .set-row__complete:enabled {
+  background: var(--chalk);
+  border-color: var(--chalk);
+  color: var(--canvas);
 }
 
 .set-row__complete {

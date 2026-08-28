@@ -103,10 +103,17 @@ export const SetRow = ({
           </div>
         ) : (
           <button type="button" className="set-row__summary" onClick={onActivate}>
-            <Value text={showWeight(set.weightKg, settings)} className="set-row__weight" />
-            {set.weightKg !== null && <span className="unit">{settings.unit}</span>}
-            <span className="set-row__times">×</span>
-            <Value text={set.reps === null ? '' : String(set.reps)} className="set-row__reps" />
+            {/* Sin nada capturado, "· × ·" era un jeroglífico. Una raya dice lo mismo. */}
+            {set.weightKg === null && set.reps === null ? (
+              <span className="set-row__weight set-row__blank">—</span>
+            ) : (
+              <>
+                <Value text={showWeight(set.weightKg, settings)} className="set-row__weight" />
+                {set.weightKg !== null && <span className="unit">{settings.unit}</span>}
+                <span className="set-row__times">×</span>
+                <Value text={set.reps === null ? '' : String(set.reps)} className="set-row__reps" />
+              </>
+            )}
             {!set.isCompleted && target && set.reps === null && (
               <span className="set-row__target">obj. {target}</span>
             )}

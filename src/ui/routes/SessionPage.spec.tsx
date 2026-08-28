@@ -164,6 +164,24 @@ describe('pantalla de sesión', () => {
     expect(active?.sets.find((s) => s.id === 's-2')?.weightKg).toBe(80);
   });
 
+  it('adopta el peso que la fila mostraba en gris si el campo quedó vacío', async () => {
+    const user = userEvent.setup();
+    const { store } = openSession();
+    await screen.findByRole('heading', { name: 'Press de banca' });
+
+    // Solo se capturan repeticiones; el peso se queda con el fantasma de la vez pasada.
+    await user.clear(screen.getByLabelText('Peso'));
+    await user.type(screen.getByLabelText('Repeticiones'), '8');
+    await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
+
+    const active = await store.workouts.getActive();
+    expect(active?.sets.find((s) => s.id === 's-1')).toMatchObject({
+      isCompleted: true,
+      weightKg: 75,
+      reps: 8,
+    });
+  });
+
   it('sin repeticiones no deja completar: una serie vacía no cuenta para nada', async () => {
     openSession();
     await screen.findByRole('heading', { name: 'Press de banca' });

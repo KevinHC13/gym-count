@@ -57,8 +57,20 @@ export const NumberField = ({
     setText(value === null ? '' : String(value));
   }
 
+  /**
+   * Base del stepper cuando el campo está vacío: el número fantasma que se está viendo
+   * —lo de la vez pasada, el objetivo de la rutina—. Partir de cero con un 10 en gris a
+   * la vista hacía que un toque en `+` diera 1: la sugerencia estaba ahí y el control la
+   * ignoraba. Así queda a un toque, y la app sigue sin escribir nada por su cuenta.
+   */
+  const base = (): number => {
+    if (value !== null) return value;
+    const ghost = Number(placeholder?.replace(',', '.'));
+    return placeholder && !Number.isNaN(ghost) ? ghost : 0;
+  };
+
   const bump = (direction: 1 | -1) => {
-    onChange(clean(Math.max(min, nextMultiple(value ?? 0, step, direction))));
+    onChange(clean(Math.max(min, nextMultiple(base(), step, direction))));
   };
 
   const startHold = (direction: 1 | -1) => {
@@ -99,7 +111,10 @@ export const NumberField = ({
           placeholder={placeholder ?? ''}
           value={text}
           onChange={(event) => {
-            const raw = event.target.value;
+            // Las repeticiones son un conteo: no existen 12.5 repeticiones, y teclear un
+            // punto de más dejaba ese número en el historial y en los récords.
+            const raw =
+              mode === 'numeric' ? event.target.value.replace(/\D/g, '') : event.target.value;
             setText(raw);
             if (raw.trim() === '') return onChange(null);
             const parsed = Number(raw.replace(',', '.'));

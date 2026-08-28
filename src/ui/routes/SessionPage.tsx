@@ -187,10 +187,20 @@ export const SessionPage = () => {
   const patchSet = (set: LoggedSet, patch: Partial<LoggedSet>) =>
     void store.workouts.putSets([{ ...set, ...patch }]);
 
-  const complete = async (set: LoggedSet) => {
+  /**
+   * `ghostWeightKg` es el peso que la fila estaba mostrando en gris —el de la vez pasada—
+   * cuando el campo quedó vacío. Se adopta al completar: el usuario vio ese número y
+   * confirmó la fila, y la alternativa era guardar una serie sin peso, que es un hueco en
+   * el tonelaje y en los récords. Sin fantasma no se inventa nada: las dominadas y los
+   * fondos se registran sin peso y así deben quedar.
+   */
+  const complete = async (set: LoggedSet, ghostWeightKg: number | null) => {
     setError(null);
     try {
-      const result = await logSet({ setId: set.id, weightKg: set.weightKg, reps: set.reps });
+      // Se pasa a `logSet` y ya: escribirlo antes con `patchSet` era una segunda
+      // escritura corriendo contra la transacción, capaz de deshacer el completado.
+      const weightKg = set.weightKg ?? ghostWeightKg;
+      const result = await logSet({ setId: set.id, weightKg, reps: set.reps });
       if (result?.pr) setPrBySet((previous) => ({ ...previous, [set.id]: result.pr! }));
 
       // El descanso arranca solo al completar la serie: es el momento en que empieza,
@@ -207,8 +217,8 @@ export const SessionPage = () => {
       // casi todas las series de un ejercicio van al mismo peso, y volver a teclearlo
       // era la fricción más repetida de la sesión. Las repeticiones no se heredan
       // —son justo lo que cambia— y llegan como sugerencia en el campo vacío.
-      if (pending && pending.weightKg === null && set.weightKg !== null) {
-        patchSet(pending, { weightKg: set.weightKg });
+      if (pending && pending.weightKg === null && weightKg !== null) {
+        patchSet(pending, { weightKg });
       }
       setActiveSetId(pending?.id ?? null);
       reference.reload();
@@ -319,7 +329,7 @@ export const SessionPage = () => {
                     set.isCompleted ? void uncompleteSet(set.id) : setActiveSetId(set.id)
                   }
                   onChange={(patch) => patchSet(set, patch)}
-                  onComplete={() => void complete(set)}
+                  onComplete={() => void complete(set, referenceFor(index)?.weightKg ?? null)}
                 />
               ))}
             </ul>
