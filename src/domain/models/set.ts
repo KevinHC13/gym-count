@@ -1,10 +1,4 @@
-import type {
-  ExerciseId,
-  RoutineExerciseId,
-  RoutineSetId,
-  SetId,
-  WorkoutExerciseId,
-} from './ids';
+import type { ExerciseId, RoutineExerciseId, RoutineSetId, SetId, WorkoutExerciseId } from './ids';
 
 export type SetType = 'warmup' | 'normal' | 'dropset' | 'failure' | 'backoff';
 
