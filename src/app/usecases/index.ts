@@ -10,3 +10,10 @@ export { makeResumeWorkout } from './resumeWorkout';
 export { makeFinishWorkout, makeAbandonWorkout } from './finishWorkout';
 export { makeLogSet, makeUncompleteSet, type LogSetInput, type LogSetResult } from './logSet';
 export { makeAddExtraSet, makeRemoveSet } from './addExtraSet';
+export {
+  makeAddExerciseToWorkout,
+  makeReplaceExerciseInWorkout,
+  makeSkipExerciseInWorkout,
+  makeReorderWorkoutExercises,
+  type AddExerciseInput,
+} from './modifyWorkout';
