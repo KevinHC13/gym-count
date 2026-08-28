@@ -39,7 +39,7 @@ export const ExerciseProgressPage = () => {
           <ProgressChart points={points} metric={metric} />
 
           <section>
-            <h2 className="section-title unit">Récords</h2>
+            <h2 className="eyebrow">Récords</h2>
             <ul className="row-list">
               {records.bestE1rm && (
                 <li className="row">
@@ -67,7 +67,7 @@ export const ExerciseProgressPage = () => {
           </section>
 
           <section>
-            <h2 className="section-title unit">Sesiones</h2>
+            <h2 className="eyebrow">Sesiones</h2>
             <ul className="row-list">
               {[...points].reverse().map((point) => (
                 <li key={point.performedAt} className="row">

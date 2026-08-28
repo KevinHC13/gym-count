@@ -19,11 +19,30 @@ export const ProgressChart = ({
 }) => {
   if (points.length === 0) return null;
 
+  // Una tendencia necesita dos puntos. Con uno, 180 px de gráfica vacía dicen menos que
+  // el propio número: se muestra el dato y qué falta para ver la línea.
+  if (points.length === 1) {
+    const only = points[0]!;
+    return (
+      <div className="progress-chart progress-chart--single" data-points={1}>
+        <p className="progress-chart__value num">
+          {metric === 'e1rm' ? roundE1rm(only.value) : only.value}
+          <span className="unit">{metric === 'e1rm' ? 'kg' : 'reps'}</span>
+        </p>
+        <p className="progress-chart__hint">
+          {shortDate(only.performedAt)} · una sesión. La tendencia aparece con la segunda
+        </p>
+      </div>
+    );
+  }
+
   const data = points.map((point) => ({
     date: shortDate(point.performedAt),
     value: metric === 'e1rm' ? roundE1rm(point.value) : point.value,
   }));
-  const ticks = [data[0]!.date, data.at(-1)!.date];
+  // Con una sola sesión —o dos el mismo día— los dos extremos son la misma etiqueta y
+  // recharts recibiría dos ticks con la misma clave.
+  const ticks = [...new Set([data[0]!.date, data.at(-1)!.date])];
 
   return (
     <div className="progress-chart" data-points={points.length}>

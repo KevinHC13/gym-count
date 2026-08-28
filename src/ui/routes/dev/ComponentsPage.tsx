@@ -99,7 +99,7 @@ export const ComponentsPage = () => {
       <h1 className="screen__title num">Componentes</h1>
 
       <section>
-        <h2 className="section-title unit">SetRow</h2>
+        <h2 className="eyebrow">SetRow</h2>
         <ul className="row-list">
           {rows.map(({ title, props }) => (
             <div key={title}>
@@ -111,7 +111,7 @@ export const ComponentsPage = () => {
       </section>
 
       <section>
-        <h2 className="section-title unit">NumberField</h2>
+        <h2 className="eyebrow">NumberField</h2>
         <NumberField
           label="Peso"
           unit="kg"
@@ -123,7 +123,7 @@ export const ComponentsPage = () => {
       </section>
 
       <section>
-        <h2 className="section-title unit">PlateBar</h2>
+        <h2 className="eyebrow">PlateBar</h2>
         {[102.5, 60, 101, 20].map((total) => (
           <div key={total}>
             <p className="unit">{total} kg</p>

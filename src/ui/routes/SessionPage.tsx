@@ -12,10 +12,13 @@ import { suggestNext } from '@/domain/rules/progression';
 import { roundWeight, toDisplay } from '@/domain/rules/units';
 import { isEffective } from '@/domain/rules/volume';
 import { useContainer, useUseCases } from '../app/useContainer';
+import { useElapsedMinutes } from '../hooks/useElapsed';
 import { useLoad } from '../hooks/useLoad';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useWatch } from '../hooks/useWatch';
+import { ConfirmSheet } from '../components/ConfirmSheet';
 import { ErrorText } from '../components/ErrorText';
+import { ExercisePicker } from '../components/ExercisePicker';
 import { RestTimer } from '../components/RestTimer';
 import { SetRow } from '../components/SetRow';
 import { Sheet } from '../components/Sheet';
@@ -41,41 +44,53 @@ const ActionsSheet = ({
     abandonWorkout,
   } = useUseCases();
   const [picking, setPicking] = useState<'agregar' | 'sustituir' | null>(null);
+  const [abandoning, setAbandoning] = useState(false);
 
   if (picking) {
     return (
-      <Sheet
+      <ExercisePicker
         title={picking === 'agregar' ? 'Agregar ejercicio' : 'Sustituir por'}
+        exercises={catalog}
         onClose={onClose}
-      >
-        <ul className="row-list">
-          {catalog.map((exercise) => (
-            <li key={exercise.id}>
-              <button
-                type="button"
-                className="row row--button"
-                onClick={() => {
-                  const action =
-                    picking === 'agregar'
-                      ? addExerciseToWorkout({ exerciseId: exercise.id })
-                      : workoutExerciseId
-                        ? replaceExerciseInWorkout(workoutExerciseId, exercise.id)
-                        : Promise.resolve(null);
-                  void action.then(onClose);
-                }}
-              >
-                {exercise.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Sheet>
+        onPick={(exercise) => {
+          const action =
+            picking === 'agregar'
+              ? addExerciseToWorkout({ exerciseId: exercise.id })
+              : workoutExerciseId
+                ? replaceExerciseInWorkout(workoutExerciseId, exercise.id)
+                : Promise.resolve(null);
+          void action.then(onClose);
+        }}
+      />
+    );
+  }
+
+  // Abandonar borra el trabajo del día sin deshacer: es lo único de la sesión que
+  // pregunta antes. Ver documento 05 §7.
+  if (abandoning) {
+    return (
+      <ConfirmSheet
+        title="Abandonar la sesión"
+        text="Las series que capturaste hoy dejan de contar para tu volumen y tus récords. No se puede deshacer"
+        confirmLabel="Abandonar"
+        onClose={() => setAbandoning(false)}
+        onConfirm={() => void abandonWorkout().then(() => navigate('/'))}
+      />
     );
   }
 
   return (
     <Sheet title="Acciones" onClose={onClose}>
       <div className="form__actions">
+        <button
+          type="button"
+          className="button button--primary"
+          onClick={() =>
+            void finishWorkout().then((id) => navigate(id ? `/workouts/${id}?resumen=1` : '/'))
+          }
+        >
+          Terminar entrenamiento
+        </button>
         <button type="button" className="button" onClick={() => setPicking('agregar')}>
           Agregar ejercicio
         </button>
@@ -97,18 +112,7 @@ const ActionsSheet = ({
         >
           Saltar ejercicio
         </button>
-        <button
-          type="button"
-          className="button button--primary"
-          onClick={() => void finishWorkout().then(() => navigate('/'))}
-        >
-          Terminar entrenamiento
-        </button>
-        <button
-          type="button"
-          className="button"
-          onClick={() => void abandonWorkout().then(() => navigate('/'))}
-        >
+        <button type="button" className="button button--danger" onClick={() => setAbandoning(true)}>
           Abandonar
         </button>
       </div>
@@ -117,7 +121,7 @@ const ActionsSheet = ({
 };
 
 export const SessionPage = () => {
-  const { store, wakeLock, timer, notifier } = useContainer();
+  const { store, wakeLock, timer, notifier, clock } = useContainer();
   const { logSet, uncompleteSet, addExtraSet, getPreviousReference } = useUseCases();
 
   // La sesión vive en el almacén, no en memoria de la interfaz: por eso cerrar la app a
@@ -136,6 +140,7 @@ export const SessionPage = () => {
   const [error, setError] = useState<unknown>(null);
 
   useWakeLock(wakeLock);
+  const elapsedMinutes = useElapsedMinutes(clock, workout?.header.startedAt ?? null);
 
   const exercises = [...(workout?.exercises ?? [])].sort(byPosition);
   // El ejercicio en curso es el primero con algo pendiente, salvo que el usuario abra otro.
@@ -173,6 +178,12 @@ export const SessionPage = () => {
   const setsOf = (exerciseId: WorkoutExerciseId) =>
     workout.sets.filter((s) => s.workoutExerciseId === exerciseId).sort(byPosition);
 
+  // La serie abierta por omisión es la primera pendiente del ejercicio en curso: sin
+  // esto había que tocar la fila antes de poder tocar el stepper, un toque de más por
+  // serie con las manos ocupadas.
+  const currentSets = currentId ? setsOf(currentId) : [];
+  const openSetId = activeSetId ?? currentSets.find((s) => !s.isCompleted)?.id ?? null;
+
   const patchSet = (set: LoggedSet, patch: Partial<LoggedSet>) =>
     void store.workouts.putSets([{ ...set, ...patch }]);
 
@@ -192,6 +203,13 @@ export const SessionPage = () => {
       // El foco pasa solo a la siguiente serie pendiente: entre series nadie quiere
       // buscar dónde tocar.
       const pending = setsOf(set.workoutExerciseId).find((s) => !s.isCompleted && s.id !== set.id);
+      // La siguiente serie hereda el peso de la que se acaba de hacer: en la práctica
+      // casi todas las series de un ejercicio van al mismo peso, y volver a teclearlo
+      // era la fricción más repetida de la sesión. Las repeticiones no se heredan
+      // —son justo lo que cambia— y llegan como sugerencia en el campo vacío.
+      if (pending && pending.weightKg === null && set.weightKg !== null) {
+        patchSet(pending, { weightKg: set.weightKg });
+      }
       setActiveSetId(pending?.id ?? null);
       reference.reload();
     } catch (caught) {
@@ -213,6 +231,9 @@ export const SessionPage = () => {
     return previous ? { weightKg: previous.weightKg, reps: previous.reps } : undefined;
   };
 
+  const totalSets = workout.sets.length;
+  const doneSets = workout.sets.filter(isEffective).length;
+
   return (
     <main className="session">
       <header className="session__header">
@@ -220,6 +241,9 @@ export const SessionPage = () => {
           <ChevronLeft size={22} aria-hidden="true" />
         </Link>
         <h1 className="session__title num">{workout.header.routineName ?? 'Sesión libre'}</h1>
+        {elapsedMinutes !== null && (
+          <span className="unit session__meta">{elapsedMinutes} min</span>
+        )}
         <button
           type="button"
           aria-label="Acciones de la sesión"
@@ -263,16 +287,16 @@ export const SessionPage = () => {
         return (
           <section key={exercise.id} className="session-exercise">
             <h2 className="section-title">{exercise.exerciseName}</h2>
-            <p className="unit">
-              {exercise.groupName}
-              {exercise.restSeconds !== null && ` · descanso ${exercise.restSeconds}s`}
+            <p className="unit session-exercise__facts">
+              <span>{exercise.groupName}</span>
+              {exercise.restSeconds !== null && <span>· descanso {exercise.restSeconds}s</span>}
+              {reference.value?.best && (
+                <span>
+                  · mejor {roundWeight(toDisplay(reference.value.best.weightKg, settings.unit))}{' '}
+                  {settings.unit} × {reference.value.best.reps}
+                </span>
+              )}
             </p>
-            {reference.value?.best && (
-              <p className="unit">
-                mejor: {roundWeight(toDisplay(reference.value.best.weightKg, settings.unit))}{' '}
-                {settings.unit} × {reference.value.best.reps}
-              </p>
-            )}
             {suggestion && (
               <p className="suggestion">
                 {suggestion.reason === 'subir'
@@ -289,7 +313,7 @@ export const SessionPage = () => {
                   index={index + 1}
                   settings={settings}
                   reference={referenceFor(index)}
-                  isActive={activeSetId === set.id}
+                  isActive={openSetId === set.id}
                   pr={prBySet[set.id] ?? null}
                   onActivate={() =>
                     set.isCompleted ? void uncompleteSet(set.id) : setActiveSetId(set.id)
@@ -301,11 +325,19 @@ export const SessionPage = () => {
             </ul>
 
             <button type="button" className="button" onClick={() => void addExtraSet(exercise.id)}>
-              <Plus size={16} aria-hidden="true" /> Serie
+              <Plus size={16} aria-hidden="true" /> Agregar serie
             </button>
           </section>
         );
       })}
+
+      {totalSets > 0 && (
+        <p className="unit session__progress">
+          <span>
+            {doneSets} de {totalSets} series
+          </span>
+        </p>
+      )}
 
       <RestTimer timer={timer} totalMs={restTotalMs} />
 

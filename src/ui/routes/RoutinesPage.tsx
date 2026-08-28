@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Plus } from 'lucide-react';
 import { useContainer, useUseCases } from '../app/useContainer';
+import { useLoad } from '../hooks/useLoad';
 import { useWatch } from '../hooks/useWatch';
 import { ErrorText } from '../components/ErrorText';
 import { EmptyState, Screen } from '../components/Screen';
@@ -50,6 +51,21 @@ export const RoutinesPage = () => {
   const routines = useWatch(() => store.routines.watchAll(), [], [store]);
   const [creating, setCreating] = useState(false);
 
+  // Una lista de nombres a secas obliga a abrir cada rutina para recordar qué trae.
+  // El conteo se lee del almacén local, que responde en microsegundos.
+  const contents = useLoad(async () => {
+    const entries = await Promise.all(
+      routines.map(async (routine) => {
+        const full = await store.routines.getFull(routine.id);
+        return [
+          routine.id,
+          { exercises: full?.exercises.length ?? 0, sets: full?.sets.length ?? 0 },
+        ] as const;
+      }),
+    );
+    return new Map(entries);
+  }, [store, routines]);
+
   return (
     <Screen
       title="Rutinas"
@@ -68,13 +84,23 @@ export const RoutinesPage = () => {
         <EmptyState text="Crea una rutina para empezar" />
       ) : (
         <ul className="row-list">
-          {routines.map((routine) => (
-            <li key={routine.id}>
-              <Link to={`/routines/${routine.id}`} className="row">
-                {routine.name}
-              </Link>
-            </li>
-          ))}
+          {routines.map((routine) => {
+            const content = contents.value?.get(routine.id);
+            return (
+              <li key={routine.id}>
+                <Link to={`/routines/${routine.id}`} className="row">
+                  <span>{routine.name}</span>
+                  {content && (
+                    <span className="unit">
+                      {content.exercises === 0
+                        ? 'vacía'
+                        : `${content.exercises} ejercicios · ${content.sets} series`}
+                    </span>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
 

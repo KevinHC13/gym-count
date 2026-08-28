@@ -11,11 +11,14 @@ import { ChevronLeft } from 'lucide-react';
  */
 export const Screen = ({
   title,
+  subtitle,
   back,
   action,
   children,
 }: {
   title: string;
+  /** Contexto que no cabe en el título: la fecha de hoy, la duración de una sesión. */
+  subtitle?: string | undefined;
   back?: { to: string; label: string };
   action?: ReactNode;
   children?: ReactNode;
@@ -27,7 +30,10 @@ export const Screen = ({
           <ChevronLeft size={22} aria-hidden="true" />
         </Link>
       )}
-      <h1 className="screen__title num">{title}</h1>
+      <div className="screen__heading">
+        <h1 className="screen__title num">{title}</h1>
+        {subtitle && <p className="screen__subtitle">{subtitle}</p>}
+      </div>
       {action}
     </header>
     {children}

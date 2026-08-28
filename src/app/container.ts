@@ -30,6 +30,7 @@ import {
   makeEditPastSet,
   makeGetExerciseProgress,
   makeGetPersonalRecords,
+  makeGetExerciseSummaries,
   makeGetWeeklyVolume,
   makeLogBodyWeight,
 } from './usecases/progress';
@@ -70,6 +71,7 @@ export interface UseCases {
   getExerciseProgress: ReturnType<typeof makeGetExerciseProgress>;
   getWeeklyVolume: ReturnType<typeof makeGetWeeklyVolume>;
   getPersonalRecords: ReturnType<typeof makeGetPersonalRecords>;
+  getExerciseSummaries: ReturnType<typeof makeGetExerciseSummaries>;
   editPastSet: ReturnType<typeof makeEditPastSet>;
   logBodyWeight: ReturnType<typeof makeLogBodyWeight>;
   resumeWorkout: ReturnType<typeof makeResumeWorkout>;
@@ -107,6 +109,7 @@ export function makeUseCases(store: LocalStore, ids: Ids, clock: Clock): UseCase
     getExerciseProgress: makeGetExerciseProgress(store),
     getWeeklyVolume: makeGetWeeklyVolume(store),
     getPersonalRecords: makeGetPersonalRecords(store),
+    getExerciseSummaries: makeGetExerciseSummaries(store, clock),
     editPastSet: makeEditPastSet(store),
     logBodyWeight: makeLogBodyWeight(store, ids, clock),
     resumeWorkout: makeResumeWorkout(store),

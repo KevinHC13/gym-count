@@ -131,13 +131,31 @@ describe('volumen semanal', () => {
 
     await screen.findByRole('heading', { name: 'Progreso' });
     // Dos series por sesión; en la semana del 24 hay una sesión.
-    const week = (await screen.findByText(/semana del 2026-08-24 · 2 series/)).closest('section')!;
+    // La etiqueta es una fecha legible, no la clave ISO de la semana.
+    const week = (await screen.findByText(/semana del 24 ago\.? · 2 series/)).closest('section')!;
     expect(within(week).getByText('Pecho')).toBeInTheDocument();
     expect(within(week).getByText('2 · mínimo')).toBeInTheDocument();
 
     // Cuatro semanas seguidas de trabajo de pecho, la más reciente primero.
     const weeks = screen.getAllByRole('heading', { level: 2 });
-    expect(weeks[0]).toHaveTextContent('semana del 2026-08-24');
+    expect(weeks[0]).toHaveTextContent(/semana del 24 ago/);
+  });
+});
+
+describe('lista de ejercicios en Progreso', () => {
+  it('solo lista lo entrenado, con su métrica actual', async () => {
+    renderApp('/progress', seed(), { now: '2026-08-26T18:00:00.000Z' });
+
+    await screen.findByRole('heading', { name: 'Progreso' });
+    const section = (await screen.findByRole('heading', { name: 'Ejercicios' })).closest(
+      'section',
+    )!;
+
+    // El catálogo trae más ejercicios; aquí solo aparece el que tiene historial.
+    const rows = within(section).getAllByRole('link');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent('Press de banca');
+    expect(rows[0]).toHaveTextContent(/e1RM/);
   });
 });
 

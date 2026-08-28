@@ -86,13 +86,18 @@ describe('SetRow', () => {
 
   it('avisa al activar y al completar', async () => {
     const user = userEvent.setup();
-    const handlers = renderRow();
+    const handlers = renderRow({}, { reps: 8 });
 
     await user.click(screen.getByRole('button', { name: /42.5/ }));
     expect(handlers.onActivate).toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Completar serie 2' }));
     expect(handlers.onComplete).toHaveBeenCalled();
+  });
+
+  it('sin repeticiones no deja completar: una serie vacía no es una serie', () => {
+    renderRow({}, { reps: null });
+    expect(screen.getByRole('button', { name: 'Completar serie 2' })).toBeDisabled();
   });
 });
 

@@ -7,6 +7,12 @@ import { useWatch } from '../hooks/useWatch';
 import { ErrorText } from '../components/ErrorText';
 import { Screen } from '../components/Screen';
 
+/** La fecha de una medición se lee, no se descifra: `2026-08-24` es un dato de base. */
+const measuredLabel = (isoDate: string): string =>
+  new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long' }).format(
+    new Date(`${isoDate}T12:00:00.000Z`),
+  );
+
 export const SettingsPage = () => {
   const { identity, store } = useContainer();
   const { logBodyWeight } = useUseCases();
@@ -39,7 +45,7 @@ export const SettingsPage = () => {
   return (
     <Screen title="Ajustes" back={back}>
       <section>
-        <h2 className="section-title unit">Unidades y discos</h2>
+        <h2 className="eyebrow">Unidades y discos</h2>
         <label className="field">
           <span>Unidad</span>
           <select
@@ -50,42 +56,53 @@ export const SettingsPage = () => {
             <option value="lb">Libras</option>
           </select>
         </label>
+        {/* Todo campo numérico dice su unidad: "2.5" a secas no distingue kilos de
+            libras, que es justo el error que la app existe para no cometer. */}
         <label className="field">
           <span>Salto de peso</span>
-          <input
-            inputMode="decimal"
-            value={settings.weightIncrementKg}
-            onChange={(event) =>
-              updateSettings({ weightIncrementKg: Number(event.target.value) || 0 })
-            }
-          />
+          <span className="field__with-suffix">
+            <input
+              inputMode="decimal"
+              value={settings.weightIncrementKg}
+              onChange={(event) =>
+                updateSettings({ weightIncrementKg: Number(event.target.value) || 0 })
+              }
+            />
+            <span className="unit field__suffix">kg</span>
+          </span>
         </label>
         <label className="field">
           <span>Peso de la barra</span>
-          <input
-            inputMode="decimal"
-            value={settings.barWeightKg}
-            onChange={(event) => updateSettings({ barWeightKg: Number(event.target.value) || 0 })}
-          />
+          <span className="field__with-suffix">
+            <input
+              inputMode="decimal"
+              value={settings.barWeightKg}
+              onChange={(event) => updateSettings({ barWeightKg: Number(event.target.value) || 0 })}
+            />
+            <span className="unit field__suffix">kg</span>
+          </span>
         </label>
         <label className="field">
           <span>Descanso por omisión</span>
-          <input
-            inputMode="numeric"
-            value={settings.defaultRestSeconds}
-            onChange={(event) =>
-              updateSettings({ defaultRestSeconds: Number(event.target.value) || 0 })
-            }
-          />
+          <span className="field__with-suffix">
+            <input
+              inputMode="numeric"
+              value={settings.defaultRestSeconds}
+              onChange={(event) =>
+                updateSettings({ defaultRestSeconds: Number(event.target.value) || 0 })
+              }
+            />
+            <span className="unit field__suffix">segundos</span>
+          </span>
         </label>
       </section>
 
       <section>
-        <h2 className="section-title unit">Peso corporal</h2>
+        <h2 className="eyebrow">Peso corporal</h2>
         {latest && (
           <p className="unit">
             último: {roundWeight(toDisplay(latest.weightKg, settings.unit))} {settings.unit} ·{' '}
-            {latest.measuredOn}
+            {measuredLabel(latest.measuredOn)}
           </p>
         )}
         <form className="form" onSubmit={(event) => void submitWeight(event)}>
@@ -106,7 +123,7 @@ export const SettingsPage = () => {
       </section>
 
       <section>
-        <h2 className="section-title unit">Cuenta</h2>
+        <h2 className="eyebrow">Cuenta</h2>
         <p className="unit">{identity.email}</p>
       </section>
     </Screen>

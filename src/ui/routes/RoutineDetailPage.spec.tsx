@@ -24,7 +24,7 @@ const makeStore = () =>
 const mount = (store: LocalStore, path: string) => renderApp(path, {}, { store }).view;
 
 const addExercise = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
-  await user.click(screen.getByRole('button', { name: /Ejercicio$/ }));
+  await user.click(screen.getByRole('button', { name: 'Agregar ejercicio' }));
   const sheet = await screen.findByRole('dialog', { name: 'Agregar ejercicio' });
   await user.click(within(sheet).getByRole('button', { name }));
 };
@@ -46,8 +46,8 @@ describe('detalle de rutina', () => {
     const benchSection = screen
       .getByRole('heading', { name: 'Press de banca' })
       .closest('section')!;
-    await user.click(within(benchSection).getByRole('button', { name: /Serie$/ }));
-    await user.click(within(benchSection).getByRole('button', { name: /Serie$/ }));
+    await user.click(within(benchSection).getByRole('button', { name: 'Agregar serie' }));
+    await user.click(within(benchSection).getByRole('button', { name: 'Agregar serie' }));
 
     const reps = screen.getByLabelText('Serie 1 de Press de banca: repeticiones');
     await user.clear(reps);
@@ -135,6 +135,9 @@ describe('detalle de rutina', () => {
     await screen.findByRole('heading', { name: 'Torso A' });
 
     await user.click(screen.getByRole('button', { name: 'Archivar' }));
+    // Archivar no tiene deshacer: pregunta antes.
+    const confirm = await screen.findByRole('dialog', { name: 'Archivar la rutina' });
+    await user.click(within(confirm).getByRole('button', { name: 'Archivar' }));
 
     expect(await screen.findByRole('heading', { name: 'Rutinas' })).toBeInTheDocument();
     expect(screen.getByText('Crea una rutina para empezar')).toBeInTheDocument();
@@ -165,6 +168,8 @@ describe('detalle de rutina', () => {
     mount(store, '/routines/rt-1');
     await screen.findByRole('heading', { name: 'Torso A' });
 
+    // Una rutina vacía no se puede empezar: primero tiene que tener algo que capturar.
+    await addExercise(user, 'Press de banca');
     await user.click(screen.getByRole('button', { name: 'Empezar' }));
     await screen.findByRole('link', { name: 'Volver a Hoy' });
 
@@ -210,9 +215,47 @@ describe('valores por omisión al planear', () => {
     const reps = screen.getByLabelText('Serie 1 de Press de banca: repeticiones');
     await user.clear(reps);
     await user.type(reps, '5');
-    await user.click(within(section).getByRole('button', { name: /Serie$/ }));
+    await user.click(within(section).getByRole('button', { name: 'Agregar serie' }));
 
     expect(screen.getByLabelText('Serie 2 de Press de banca: repeticiones')).toHaveValue('5');
+  });
+});
+
+describe('cambios sin guardar', () => {
+  it('salir con cambios pendientes ofrece guardarlos antes', async () => {
+    const user = userEvent.setup();
+    const store = makeStore();
+    mount(store, '/routines/rt-1');
+    await screen.findByRole('heading', { name: 'Torso A' });
+
+    await addExercise(user, 'Press de banca');
+    await user.click(screen.getByRole('link', { name: 'Volver a rutinas' }));
+
+    const guard = await screen.findByRole('dialog', { name: 'Cambios sin guardar' });
+    await user.click(within(guard).getByRole('button', { name: 'Guardar y salir' }));
+
+    expect(await screen.findByRole('heading', { name: 'Rutinas' })).toBeInTheDocument();
+    expect((await store.routines.getFull('rt-1' as RoutineId))?.exercises).toHaveLength(1);
+  });
+
+  it('sin cambios no estorba al salir', async () => {
+    const user = userEvent.setup();
+    const store = makeStore();
+    mount(store, '/routines/rt-1');
+    await screen.findByRole('heading', { name: 'Torso A' });
+
+    await user.click(screen.getByRole('link', { name: 'Volver a rutinas' }));
+
+    expect(await screen.findByRole('heading', { name: 'Rutinas' })).toBeInTheDocument();
+  });
+
+  it('una rutina vacía no se puede empezar: primero pide ejercicios', async () => {
+    const store = makeStore();
+    mount(store, '/routines/rt-1');
+    await screen.findByRole('heading', { name: 'Torso A' });
+
+    expect(screen.queryByRole('button', { name: 'Empezar' })).not.toBeInTheDocument();
+    expect(screen.getByText('Esta rutina todavía no tiene ejercicios')).toBeInTheDocument();
   });
 });
 
@@ -227,7 +270,7 @@ describe('jerarquía de acciones', () => {
     const buttons = screen.getAllByRole('button').map((b) => b.textContent);
     const orden = (texto: string) => buttons.findIndex((t) => t?.includes(texto));
 
-    expect(orden('Empezar')).toBeLessThan(orden('Serie'));
+    expect(orden('Empezar')).toBeLessThan(orden('Agregar serie'));
     expect(orden('Guardar rutina')).toBeLessThan(orden('Duplicar'));
     expect(orden('Duplicar')).toBeLessThan(orden('Archivar'));
   });

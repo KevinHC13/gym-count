@@ -25,9 +25,11 @@ export {
   makeGetExerciseProgress,
   makeGetWeeklyVolume,
   makeGetPersonalRecords,
+  makeGetExerciseSummaries,
   makeEditPastSet,
   makeLogBodyWeight,
   type ExerciseProgress,
   type ProgressPoint,
   type WeeklyVolume,
+  type ExerciseSummary,
 } from './progress';

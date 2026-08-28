@@ -92,6 +92,78 @@ export function makeGetWeeklyVolume(store: LocalStore) {
   };
 }
 
+export interface ExerciseSummary {
+  exerciseId: ExerciseId;
+  name: string;
+  metric: ProgressMetric;
+  /** e1RM en kg, o repeticiones, de la última sesión. */
+  current: number;
+  /** Cambio contra la sesión más reciente anterior a la ventana de comparación. */
+  deltaPercent: number | null;
+  lastPerformedAt: string;
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Los ejercicios que el usuario realmente entrena, con su métrica actual y la variación
+ * contra hace unas semanas. Es lo que la pantalla de Progreso debe listar: el catálogo
+ * completo, con diecinueve nombres sin un solo dato, no dice nada. Ver documento 05 §4.5.
+ *
+ * `windowDays` es la ventana de comparación; el punto anterior es la última sesión que
+ * cae fuera de ella, porque comparar contra la sesión inmediata anterior mide ruido.
+ */
+export function makeGetExerciseSummaries(store: LocalStore, clock: Clock) {
+  return async function getExerciseSummaries(windowDays = 28): Promise<ExerciseSummary[]> {
+    const exercises = await store.exercises.list();
+    const now = new Date(clock.now()).getTime();
+    const cutoffIso = new Date(now - windowDays * DAY_MS).toISOString();
+    const summaries: ExerciseSummary[] = [];
+
+    for (const exercise of exercises) {
+      const history = await store.history.setsSince(exercise.id, EPOCH);
+      if (history.length === 0) continue;
+
+      const metric = progressMetricFor(exercise, history);
+      const valueOf = (sets: LoggedSet[]): number | null => {
+        const best = representativeSet(sets, metric);
+        if (!best) return null;
+        return metric === 'e1rm' ? e1rm(best.weightKg ?? 0, best.reps ?? 0) : (best.reps ?? 0);
+      };
+
+      const bySession = new Map<string, LoggedSet[]>();
+      for (const set of history) {
+        const bucket = bySession.get(set.workoutExerciseId) ?? [];
+        bucket.push(set);
+        bySession.set(set.workoutExerciseId, bucket);
+      }
+
+      const sessions = [...bySession.values()]
+        .map((sets) => ({ at: sets[0]!.performedAt, value: valueOf(sets) }))
+        .filter((session): session is { at: string; value: number } => session.value !== null)
+        .sort((a, b) => a.at.localeCompare(b.at));
+
+      const latest = sessions.at(-1);
+      if (!latest) continue;
+
+      const baseline = sessions.filter((session) => session.at < cutoffIso).at(-1);
+      summaries.push({
+        exerciseId: exercise.id,
+        name: exercise.name,
+        metric,
+        current: latest.value,
+        deltaPercent:
+          baseline && baseline.value > 0
+            ? ((latest.value - baseline.value) / baseline.value) * 100
+            : null,
+        lastPerformedAt: latest.at,
+      });
+    }
+
+    return summaries.sort((a, b) => b.lastPerformedAt.localeCompare(a.lastPerformedAt));
+  };
+}
+
 export function makeGetPersonalRecords(store: LocalStore) {
   return async function getPersonalRecords(exerciseId: ExerciseId): Promise<PersonalRecords> {
     return computePersonalRecords(await store.history.setsSince(exerciseId, EPOCH));

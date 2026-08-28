@@ -120,13 +120,14 @@ describe('pantalla de sesión', () => {
 
     await screen.findByRole('heading', { name: 'Press de banca' });
     const rows = screen.getAllByRole('listitem');
-    expect(rows[0]).toHaveTextContent('← 75 × 8');
+    // La abierta la lleva bajo los campos; las pendientes, a la derecha con la flecha.
+    expect(rows[0]).toHaveTextContent('la vez pasada 75 × 8');
     expect(rows[1]).toHaveTextContent('← 75 × 8');
   });
 
   it('muestra el mejor registro histórico', async () => {
     openSession();
-    expect(await screen.findByText(/mejor: 75 kg × 8/)).toBeInTheDocument();
+    expect(await screen.findByText(/mejor 75 kg × 8/)).toBeInTheDocument();
   });
 
   it('sugiere subir peso cuando la vez pasada se completó el rango', async () => {
@@ -139,7 +140,6 @@ describe('pantalla de sesión', () => {
     const { store } = openSession();
     await screen.findByRole('heading', { name: 'Press de banca' });
 
-    await user.click(screen.getAllByRole('listitem')[0]!.querySelector('button')!);
     await user.type(screen.getByLabelText('Repeticiones'), '8');
     await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
 
@@ -152,12 +152,30 @@ describe('pantalla de sesión', () => {
     });
   });
 
+  it('la siguiente serie hereda el peso de la que se acaba de hacer', async () => {
+    const user = userEvent.setup();
+    const { store } = openSession();
+    await screen.findByRole('heading', { name: 'Press de banca' });
+
+    await user.type(screen.getByLabelText('Repeticiones'), '8');
+    await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
+
+    const active = await store.workouts.getActive();
+    expect(active?.sets.find((s) => s.id === 's-2')?.weightKg).toBe(80);
+  });
+
+  it('sin repeticiones no deja completar: una serie vacía no cuenta para nada', async () => {
+    openSession();
+    await screen.findByRole('heading', { name: 'Press de banca' });
+
+    expect(screen.getByRole('button', { name: 'Completar serie 1' })).toBeDisabled();
+  });
+
   it('avisa del récord al superar el e1RM', async () => {
     const user = userEvent.setup();
     openSession();
     await screen.findByRole('heading', { name: 'Press de banca' });
 
-    await user.click(screen.getAllByRole('listitem')[0]!.querySelector('button')!);
     await user.type(screen.getByLabelText('Repeticiones'), '8');
     await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
 
@@ -170,7 +188,7 @@ describe('pantalla de sesión', () => {
     const { store } = openSession();
     await screen.findByRole('heading', { name: 'Press de banca' });
 
-    await user.click(screen.getByRole('button', { name: /Serie$/ }));
+    await user.click(screen.getByRole('button', { name: 'Agregar serie' }));
 
     const active = await store.workouts.getActive();
     const own = active!.sets.filter((s) => s.workoutExerciseId === 'we-1');
@@ -187,7 +205,6 @@ describe('pantalla de sesión', () => {
     const { store, view } = openSession();
     await screen.findByRole('heading', { name: 'Press de banca' });
 
-    await user.click(screen.getAllByRole('listitem')[0]!.querySelector('button')!);
     await user.type(screen.getByLabelText('Repeticiones'), '8');
     await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
 
@@ -199,7 +216,8 @@ describe('pantalla de sesión', () => {
     const rows = screen.getAllByRole('listitem');
     expect(rows[0]).toHaveAttribute('data-state', 'completada');
     expect(rows[0]).toHaveTextContent('8');
-    expect(rows[1]).toHaveAttribute('data-state', 'pendiente');
+    // Al volver, la siguiente pendiente ya está abierta: no hay que buscar dónde tocar.
+    expect(rows[1]).toHaveAttribute('data-state', 'activa');
   });
 
   it('mantiene la pantalla encendida mientras dura la sesión', async () => {
@@ -234,7 +252,6 @@ describe('pantalla de sesión', () => {
     const { store } = openSession();
     await screen.findByRole('heading', { name: 'Press de banca' });
 
-    await user.click(screen.getAllByRole('listitem')[0]!.querySelector('button')!);
     await user.type(screen.getByLabelText('Repeticiones'), '8');
     await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
 
@@ -250,7 +267,7 @@ describe('pantalla de sesión', () => {
     expect(active!.sets.filter((s) => s.workoutExerciseId === 'we-1')).toHaveLength(1);
   });
 
-  it('terminar cierra la sesión y vuelve a Hoy', async () => {
+  it('terminar cierra la sesión y abre el resumen', async () => {
     const user = userEvent.setup();
     const { store } = openSession();
     await screen.findByRole('heading', { name: 'Press de banca' });
@@ -258,7 +275,8 @@ describe('pantalla de sesión', () => {
     await user.click(screen.getByRole('button', { name: 'Acciones de la sesión' }));
     await user.click(screen.getByRole('button', { name: 'Terminar entrenamiento' }));
 
-    expect(await screen.findByRole('heading', { name: 'Hoy' })).toBeInTheDocument();
+    // Terminar lleva al resumen, no al feed: el trabajo del día se ve una vez.
+    expect(await screen.findByRole('heading', { name: 'Sesión terminada' })).toBeInTheDocument();
     expect(await store.workouts.getActive()).toBeNull();
   });
 
@@ -288,7 +306,6 @@ describe('temporizador de descanso', () => {
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
 
-    await user.click(screen.getAllByRole('listitem')[0]!.querySelector('button')!);
     await user.type(screen.getByLabelText('Repeticiones'), '8');
     await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
 
@@ -300,7 +317,7 @@ describe('temporizador de descanso', () => {
     const user = userEvent.setup();
     openSession();
     await screen.findByRole('heading', { name: 'Press de banca' });
-    await user.click(screen.getAllByRole('listitem')[0]!.querySelector('button')!);
+    await user.type(screen.getByLabelText('Repeticiones'), '8');
     await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
     await screen.findByRole('status');
 
@@ -318,7 +335,7 @@ describe('temporizador de descanso', () => {
     const user = userEvent.setup();
     openSession();
     await screen.findByRole('heading', { name: 'Press de banca' });
-    await user.click(screen.getAllByRole('listitem')[0]!.querySelector('button')!);
+    await user.type(screen.getByLabelText('Repeticiones'), '8');
     await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
 
     await user.click(await screen.findByRole('button', { name: /Descanso 3:00\. Expandir/ }));

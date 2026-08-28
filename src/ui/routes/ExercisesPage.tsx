@@ -59,7 +59,7 @@ export const ExercisesPage = () => {
       ) : (
         sections.map(({ group, items }) => (
           <section key={group.id}>
-            <h2 className="section-title unit">{group.name}</h2>
+            <h2 className="eyebrow">{group.name}</h2>
             <ul className="row-list">
               {items.map((exercise) => (
                 <li key={exercise.id}>

@@ -92,6 +92,20 @@ button {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* En escritorio la navegación sigue al contenido: cuatro pestañas a 1400 px de ancho
+   dejan el pulgar —y el ojo— viajando de esquina a esquina. */
+@media (min-width: 480px) {
+  .bottom-nav {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 560px;
+    border-left: 1px solid var(--hairline);
+    border-right: 1px solid var(--hairline);
+  }
+}
+
 .bottom-nav__tab {
   min-height: var(--touch-min);
   display: flex;
@@ -127,10 +141,14 @@ button {
   gap: calc(var(--unit) * 2);
 }
 
+.screen__heading {
+  flex: 1;
+  min-width: 0;
+}
+
 .screen__title {
   font-size: 24px;
   margin: 0;
-  flex: 1;
   min-width: 0;
 }
 
@@ -265,6 +283,32 @@ button {
   gap: var(--unit);
 }
 
+/* Dos campos seguidos sin aire: la etiqueta del segundo parecía del primero. */
+.field + .field,
+.field + .form,
+.eyebrow + .field,
+.eyebrow + .form,
+.unit + .form {
+  margin-top: calc(var(--unit) * 3);
+}
+
+/* Sufijo de unidad dentro del campo: "2.5" no dice si son kilos o libras. */
+.field__with-suffix {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.field__with-suffix input {
+  padding-right: calc(var(--unit) * 12);
+}
+
+.field__suffix {
+  position: absolute;
+  right: calc(var(--unit) * 3);
+  pointer-events: none;
+}
+
 .field--inline {
   flex-direction: row;
   align-items: center;
@@ -301,9 +345,27 @@ button {
   gap: calc(var(--unit) * 2);
 }
 
+/*
+ * Título de bloque: nombre de ejercicio, sección de ajustes. En formato oración, nunca
+ * en minúsculas forzadas: `text-transform` le quitaba la mayúscula a los nombres que
+ * escribe el usuario y hacía que "Fondos" se leyera distinto en la fila colapsada y en
+ * el encabezado de la misma pantalla. Ver documento 05 §2.2.
+ */
 .section-title {
   margin: 0 0 var(--unit);
-  text-transform: lowercase;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* Etiqueta menor sobre un bloque de datos: mono, 11 px, tono apagado. */
+.eyebrow {
+  margin: 0 0 var(--unit);
+  font-family: var(--font-data);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--iron);
 }
 
 .row--button {
@@ -346,16 +408,21 @@ button {
 
 .planned-set {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: calc(var(--unit) * 2);
   padding: var(--unit) 0;
   border-bottom: 1px solid var(--hairline);
 }
 
+/*
+ * El objetivo de una serie planeada es un número de dos dígitos. Un campo a todo lo
+ * ancho, con su etiqueta repetida por fila, hacía que cuatro series ocuparan la pantalla
+ * entera. La etiqueta va una vez, en el encabezado de la lista.
+ */
 .planned-set__field {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: calc(var(--unit) * 2);
   flex: 1;
   min-width: 0;
 }
@@ -367,7 +434,9 @@ button {
   border: 1px solid var(--hairline-firm);
   background: var(--surface);
   color: var(--chalk);
-  width: 100%;
+  width: 88px;
+  flex: none;
+  text-align: center;
   font-family: var(--font-data);
 }
 
@@ -412,14 +481,24 @@ button {
   flex: 1;
 }
 
+.number-field__value {
+  overflow: hidden;
+}
+
 .number-field__value input {
   width: 100%;
+  min-width: 0;
   text-align: center;
   font-size: 40px;
+  line-height: 1.1;
   background: none;
   border: 0;
   color: inherit;
   padding: 0;
+}
+
+.number-field__value input::placeholder {
+  color: var(--iron-dim);
 }
 
 /* Sin flechas nativas: el stepper es el nuestro. */
@@ -469,10 +548,29 @@ button {
   border-bottom: 1px solid var(--hairline);
 }
 
+/*
+ * La fila activa invierte el fondo, así que también tiene que invertir los bordes: con
+ * `--hairline-firm` (claro sobre oscuro) los botones del stepper y el de completar
+ * desaparecían y quedaba una caja crema con signos flotando.
+ */
 .set-row--activa {
+  --hairline-firm: rgba(23, 24, 26, 0.28);
+  --iron: #5f6158;
+  --iron-dim: #6a6c66;
   background: var(--chalk);
   color: var(--canvas);
   border-left-color: var(--plate-20);
+  animation: set-activa 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Documento 05 §2.5: la única animación de captura. */
+@keyframes set-activa {
+  from {
+    transform: scale(0.98);
+  }
+  to {
+    transform: scale(1);
+  }
 }
 
 .set-row--activa .unit,
@@ -507,7 +605,25 @@ button {
 
 .set-row__weight,
 .set-row__reps {
+  font-size: 34px;
+  line-height: 1.1;
+}
+
+/* Un valor sin capturar es un hueco, no un guion largo de 34 px. */
+.set-row__blank {
+  color: var(--iron-dim);
+}
+
+.set-row--completada .set-row__weight,
+.set-row--completada .set-row__reps {
   font-size: 28px;
+}
+
+/* Objetivo planeado en la rutina: se ve mientras la serie está abierta. */
+.set-row__target {
+  display: block;
+  font-size: 13px;
+  color: var(--iron);
 }
 
 .set-row__times {
@@ -529,6 +645,13 @@ button {
 
 .set-row__record {
   color: var(--record);
+}
+
+/* Sin repeticiones no hay serie que completar: el botón lo dice antes de tocarlo. */
+.set-row__complete:disabled {
+  color: var(--iron-dim);
+  border-color: var(--hairline);
+  cursor: default;
 }
 
 .set-row__complete {
@@ -642,19 +765,192 @@ button {
 
 .volume-row {
   display: grid;
-  grid-template-columns: 100px 1fr auto;
-  align-items: center;
-  gap: calc(var(--unit) * 2);
-  padding: var(--unit) 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--unit) calc(var(--unit) * 2);
+  padding: calc(var(--unit) * 1.5) 0;
+}
+
+.volume-row__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.volume-row__count {
+  text-align: right;
+}
+
+/* La barra ocupa su propia línea: así ni el nombre ni el conteo se recortan. */
+.volume-row__track {
+  grid-column: 1 / -1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-raised);
 }
 
 .volume-row__bar {
-  height: 8px;
-  background: var(--plate-20);
+  display: block;
+  height: 100%;
   border-radius: 4px;
+  background: var(--plate-20);
   min-width: 2px;
 }
 
 .progress-chart {
   width: 100%;
+}
+
+/* ── Hoy ──────────────────────────────────────────────────────────────────── */
+
+.today-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.today-hero__number {
+  font-size: 56px;
+  line-height: 1;
+  margin: 0;
+}
+
+.today-hero__caption {
+  margin: 0;
+  color: var(--iron);
+}
+
+.screen__subtitle {
+  margin: 0;
+  color: var(--iron);
+  font-size: 13px;
+}
+
+/* ── Hoja modal: encabezado fijo y cierre explícito ───────────────────────── */
+
+.sheet__header {
+  position: sticky;
+  top: calc(var(--unit) * -3);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--unit) * 2);
+  margin: calc(var(--unit) * -3) calc(var(--gutter) * -1) 0;
+  padding: calc(var(--unit) * 3) var(--gutter) var(--unit);
+  background: var(--surface-raised);
+}
+
+/*
+ * El toque fuera cierra, pero solo lo sabe quien ya lo intentó: en un teléfono la hoja
+ * ocupa casi toda la pantalla y no queda fuera visible al que apuntar.
+ */
+.sheet__close {
+  color: var(--iron);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: calc(var(--unit) * -3);
+}
+
+.sheet__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+}
+
+/* ── Selector de ejercicio ────────────────────────────────────────────────── */
+
+.picker__search {
+  margin-bottom: calc(var(--unit) * 2);
+}
+
+.picker__group {
+  margin-top: var(--row-gap);
+}
+
+.picker__group:first-of-type {
+  margin-top: 0;
+}
+
+/* ── Sesión ───────────────────────────────────────────────────────────────── */
+
+.session__meta {
+  font-variant-numeric: tabular-nums;
+}
+
+.session-exercise__facts {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--unit) calc(var(--unit) * 2);
+}
+
+.session__progress {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--unit) * 2);
+}
+
+/* ── Resumen de la sesión ─────────────────────────────────────────────────── */
+
+.summary-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--unit) * 2);
+}
+
+.summary-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.summary-stat__value {
+  font-size: 32px;
+  line-height: 1.1;
+}
+
+.summary-record {
+  color: var(--record);
+}
+
+/* ── Gráfica de progreso ──────────────────────────────────────────────────── */
+
+.progress-chart--single {
+  display: flex;
+  flex-direction: column;
+  gap: var(--unit);
+}
+
+.progress-chart__value {
+  margin: 0;
+  font-size: 40px;
+  line-height: 1.1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--unit);
+}
+
+.progress-chart__hint {
+  margin: 0;
+  color: var(--iron);
+  font-size: 13px;
+}
+
+/* ── Confirmación destructiva ─────────────────────────────────────────────── */
+
+/*
+ * Documento 05 §7: la pregunta dice qué se pierde, no "¿estás seguro?".
+ */
+.button--danger {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: none;
+}
+
+.confirm__text {
+  margin: 0;
+  color: var(--iron);
 }

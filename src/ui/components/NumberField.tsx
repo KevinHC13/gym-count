@@ -10,6 +10,9 @@ interface Props {
   /** `decimal` para peso, `numeric` para repeticiones. */
   mode?: 'decimal' | 'numeric';
   min?: number;
+  /** Valor de referencia mientras el campo está vacío: lo de la vez pasada, el
+   * objetivo de la rutina. Se muestra apagado y no se guarda solo. */
+  placeholder?: string;
 }
 
 /**
@@ -42,6 +45,7 @@ export const NumberField = ({
   unit,
   mode = 'decimal',
   min = 0,
+  placeholder,
 }: Props) => {
   const [text, setText] = useState(value === null ? '' : String(value));
   const [source, setSource] = useState(value);
@@ -92,6 +96,7 @@ export const NumberField = ({
           className="num"
           inputMode={mode}
           aria-label={label}
+          placeholder={placeholder ?? ''}
           value={text}
           onChange={(event) => {
             const raw = event.target.value;

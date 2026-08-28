@@ -1,6 +1,6 @@
 # Estatus del desarrollo
 
-Última actualización: 2026-08-28 · rama `feat/domain` · 24 commits sobre `main`.
+Última actualización: 2026-08-28 · rama `feat/domain` · 25 commits sobre `main`.
 
 ## Resumen en una línea
 
@@ -14,7 +14,7 @@ npm run check   # typecheck + lint + test → verde
 npm run build   # verde, PWA generada
 ```
 
-347 pruebas en 32 archivos · 139 archivos de código · ~12 000 líneas.
+357 pruebas en 33 archivos · 142 archivos de código · ~12 000 líneas.
 
 ## Avance contra el plan (`docs/06`)
 
@@ -57,6 +57,25 @@ Detalle de lo terminado:
 Después de C24 hay tres commits de ajuste nacidos del uso real: planear solo
 repeticiones, 12 por omisión más flecha de atrás, y subir "Empezar" sobre duplicar y
 archivar.
+
+Y una auditoría de interfaz completa, validada en el navegador con Playwright, que
+cerró lo siguiente:
+
+| Qué                                   | Antes                                                     |
+| ------------------------------------- | --------------------------------------------------------- |
+| Empezar desde Hoy                     | Había que ir a Rutinas, abrir la rutina y buscar el botón |
+| Serie abierta por omisión             | Un toque de más por serie para abrir el stepper           |
+| Peso heredado de la serie previa      | Se retecleaba el mismo peso en cada serie                 |
+| Objetivo de la rutina en sesión       | El plan de repeticiones no se veía en ningún lado         |
+| Resumen al terminar (`docs/05` §4.4)  | Terminar devolvía a Hoy sin decir nada                    |
+| Fila activa legible                   | Bordes claros sobre fondo claro: caja crema con signos    |
+| Completar sin repeticiones            | Dejaba una serie vacía marcada como hecha                 |
+| Buscador y grupos al elegir ejercicio | Lista alfabética plana de todo el catálogo                |
+| Guardián de cambios sin guardar       | Salir del detalle perdía las ediciones en silencio        |
+| Confirmar abandonar y archivar        | Un toque destruía la sesión o la rutina                   |
+| Progreso: solo lo entrenado           | Listaba el catálogo entero sin un solo dato               |
+| Ciclo infinito en Progreso            | `clock.now()` por render recargaba sin parar              |
+| Nombres en formato oración            | `text-transform: lowercase` escribía "fondos"             |
 
 ## Criterios de terminado del v1 (`docs/00` §6)
 
@@ -129,6 +148,15 @@ descuido. Cada una tiene su razón.
    describe: la suite de casos de uso importa los adaptadores para correr contra los dos.
 10. **Ajustes no es una quinta pestaña**, se entra desde Hoy: cuatro pestañas ya dejan el
     área táctil justa en un teléfono.
+11. **Los números de la sesión son de 34 px, no de 56.** `docs/05` §2.2 y §3.1 piden 56
+    para peso y repeticiones, pero a 390 px la fila lleva además unidad, `×`, referencia
+    y el botón de completar: a 56 px el número se encimaba con el stepper. El stepper
+    abierto usa 40 px, que es donde se lee el dato mientras se captura.
+12. **El botón principal de la rutina no está fijo abajo** (`docs/05` §4.2), sino arriba,
+    como lo dejó el commit e7c47da tras el uso real.
+13. **Falta la barra lateral de escritorio de `docs/05` §5** (≥ 900 px). Por ahora la
+    navegación inferior se limita a los 560 px de la columna de contenido, que era el
+    defecto visible: las pestañas se iban a las esquinas de un monitor.
 
 ## Riesgos y trampas conocidas
 
@@ -148,6 +176,11 @@ descuido. Cada una tiene su razón.
 4. **La identidad de desarrollo está clavada en `main.tsx`** (`userId: 'local'`). C25 la
    reemplaza por `bootstrapIdentity`.
 5. **Supabase local no está cableado**: no hay carpeta `supabase/` ni scripts `db:*`.
+6. **La calculadora de discos no se abre.** `PlateBar` acepta `onOpenCalculator` y nadie
+   se lo pasa, así que el desglose por lado de `docs/05` §3.3 no existe todavía.
+7. **`WorkoutSummary` no trae `routineId`.** Por eso la lista de rutinas muestra cuántos
+   ejercicios y series tiene cada una, pero no "la última vez que se hizo" que pide
+   `docs/05` §4.2: cruzar por `routineName` se rompe al renombrar.
 
 ## Lo siguiente
 

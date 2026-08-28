@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useRef, useState } from 'react';
+import { useBlocker, useNavigate, useParams } from 'react-router';
 import { ChevronDown, ChevronUp, Copy, Plus, Trash2 } from 'lucide-react';
 import type {
   Exercise,
@@ -11,8 +11,10 @@ import type {
 import { useContainer, useUseCases } from '../app/useContainer';
 import { useLoad } from '../hooks/useLoad';
 import { useWatch } from '../hooks/useWatch';
+import { ConfirmSheet } from '../components/ConfirmSheet';
 import { ErrorText } from '../components/ErrorText';
-import { Screen } from '../components/Screen';
+import { ExercisePicker } from '../components/ExercisePicker';
+import { EmptyState, Screen } from '../components/Screen';
 import { Sheet } from '../components/Sheet';
 
 /**
@@ -26,35 +28,6 @@ const DEFAULT_TARGET_REPS = 12;
 const numberOrNull = (raw: string): number | null => (raw.trim() === '' ? null : Number(raw));
 const show = (value: number | null): string => (value === null ? '' : String(value));
 
-const AddExerciseSheet = ({
-  exercises,
-  onPick,
-  onClose,
-}: {
-  exercises: Exercise[];
-  onPick: (exercise: Exercise) => void;
-  onClose: () => void;
-}) => (
-  <Sheet title="Agregar ejercicio" onClose={onClose}>
-    <ul className="row-list">
-      {exercises.map((exercise) => (
-        <li key={exercise.id}>
-          <button
-            type="button"
-            className="row row--button"
-            onClick={() => {
-              onPick(exercise);
-              onClose();
-            }}
-          >
-            {exercise.name}
-          </button>
-        </li>
-      ))}
-    </ul>
-  </Sheet>
-);
-
 export const RoutineDetailPage = () => {
   const { id } = useParams();
   const routineId = id as RoutineId;
@@ -65,8 +38,13 @@ export const RoutineDetailPage = () => {
   const loaded = useLoad(() => store.routines.getFull(routineId), [store, routineId]);
   const catalog = useWatch(() => store.exercises.watchAll(), [], [store]);
   const [adding, setAdding] = useState(false);
+  const [archiving, setArchiving] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
+  // Las salidas propias de la pantalla —empezar, duplicar, archivar— ya guardan o ya
+  // preguntaron: el guardián solo debe atrapar la salida involuntaria. Es una `ref` y no
+  // estado porque se marca justo antes de navegar, sin esperar a un render de por medio.
+  const leaving = useRef(false);
 
   // El borrador se rehace cuando la rutina se relee del almacén. Se ajusta durante el
   // render, comparando contra el origen, en vez de en un efecto: así no hay un render
@@ -79,6 +57,14 @@ export const RoutineDetailPage = () => {
     setEdited({ source: loaded.value, value: loaded.value });
   }
   const draft = edited.value;
+  const isDirty = edited.source !== edited.value;
+
+  /**
+   * La rutina se guarda a mano, así que salir de la pantalla con cambios los perdía sin
+   * decir nada. El bloqueo ofrece guardar antes de irse; es la única navegación de la
+   * app que pregunta algo.
+   */
+  const blocker = useBlocker(() => isDirty && !leaving.current);
 
   const back = { to: '/routines', label: 'rutinas' };
 
@@ -176,7 +162,8 @@ export const RoutineDetailPage = () => {
       // El botón está arriba, antes de las series: si hay ediciones sin guardar se
       // guardan primero, porque la sesión se congela desde el almacén y arrancaría con
       // la rutina vieja.
-      if (!saved && edited.source !== edited.value) await updateRoutine(draft);
+      if (!saved && isDirty) await updateRoutine(draft);
+      leaving.current = true;
       const workoutId = await startWorkout(routineId);
       await navigate(`/session/${workoutId}`);
     } catch (caught) {
@@ -184,11 +171,26 @@ export const RoutineDetailPage = () => {
     }
   };
 
+  const isEmpty = draft.exercises.length === 0;
+
   return (
     <Screen title={draft.header.name} back={back}>
-      <button type="button" className="button button--primary" onClick={() => void start()}>
-        Empezar
-      </button>
+      {/* Empezar una rutina vacía crea una sesión sin nada que capturar: mientras no
+          tenga ejercicios, la acción del día es agregarlos. */}
+      {isEmpty ? (
+        <EmptyState
+          text="Esta rutina todavía no tiene ejercicios"
+          action={
+            <button type="button" className="button" onClick={() => setAdding(true)}>
+              <Plus size={16} aria-hidden="true" /> Agregar ejercicio
+            </button>
+          }
+        />
+      ) : (
+        <button type="button" className="button button--primary" onClick={() => void start()}>
+          Empezar
+        </button>
+      )}
 
       {draft.exercises.map((routineExercise, index) => (
         <section key={routineExercise.id} className="routine-exercise">
@@ -226,14 +228,17 @@ export const RoutineDetailPage = () => {
             </div>
           </header>
 
+          {/* La etiqueta va una vez por lista, no una por serie. */}
+          <p className="eyebrow">repeticiones objetivo por serie</p>
+
           <ul className="row-list">
             {setsOf(routineExercise.id).map((set, setIndex) => (
               <li key={set.id} className="planned-set">
                 <span className="unit">{setIndex + 1}</span>
                 <label className="planned-set__field">
-                  <span className="unit">repeticiones</span>
                   <input
                     inputMode="numeric"
+                    className="num"
                     aria-label={`Serie ${setIndex + 1} de ${nameOf(routineExercise.exerciseId)}: repeticiones`}
                     value={show(set.target.repsMax)}
                     onChange={(event) =>
@@ -261,23 +266,32 @@ export const RoutineDetailPage = () => {
             ))}
           </ul>
 
-          <p className="unit">El peso no se planea: sale de la vez pasada y de la sugerencia</p>
-
           <button type="button" className="button" onClick={() => addSet(routineExercise.id)}>
-            <Plus size={16} aria-hidden="true" /> Serie
+            <Plus size={16} aria-hidden="true" /> Agregar serie
           </button>
         </section>
       ))}
 
-      <button type="button" className="button" onClick={() => setAdding(true)}>
-        <Plus size={16} aria-hidden="true" /> Ejercicio
-      </button>
+      {!isEmpty && (
+        <>
+          {/* Se dice una vez por pantalla, no una vez por ejercicio. */}
+          <p className="eyebrow">El peso no se planea: sale de la vez pasada y de la sugerencia</p>
+
+          <button type="button" className="button" onClick={() => setAdding(true)}>
+            <Plus size={16} aria-hidden="true" /> Agregar ejercicio
+          </button>
+        </>
+      )}
 
       <ErrorText error={error} />
-      {saved && <p className="unit">Rutina guardada</p>}
 
-      <button type="button" className="button" onClick={() => void save()}>
-        Guardar rutina
+      <button
+        type="button"
+        className={`button${isDirty ? ' button--primary' : ''}`}
+        disabled={!isDirty}
+        onClick={() => void save()}
+      >
+        {isDirty ? 'Guardar rutina' : saved ? 'Rutina guardada' : 'Sin cambios por guardar'}
       </button>
 
       <hr className="hairline" />
@@ -286,27 +300,66 @@ export const RoutineDetailPage = () => {
         <button
           type="button"
           className="button"
-          onClick={() =>
-            void duplicateRoutine(routineId).then((copyId) => navigate(`/routines/${copyId}`))
-          }
+          onClick={() => {
+            leaving.current = true;
+            void duplicateRoutine(routineId).then((copyId) => navigate(`/routines/${copyId}`));
+          }}
         >
           <Copy size={16} aria-hidden="true" /> Duplicar
         </button>
-        <button
-          type="button"
-          className="button"
-          onClick={() => void archiveRoutine(routineId).then(() => navigate('/routines'))}
-        >
+        <button type="button" className="button" onClick={() => setArchiving(true)}>
           Archivar
         </button>
       </div>
 
       {adding && (
-        <AddExerciseSheet
+        <ExercisePicker
+          title="Agregar ejercicio"
           exercises={catalog}
-          onPick={addExercise}
+          onPick={(exercise) => {
+            addExercise(exercise);
+            setAdding(false);
+          }}
           onClose={() => setAdding(false)}
         />
+      )}
+
+      {archiving && (
+        <ConfirmSheet
+          title="Archivar la rutina"
+          text={`"${draft.header.name}" deja de aparecer en la lista y no se podrá empezar. Las sesiones que ya hiciste con ella se conservan`}
+          confirmLabel="Archivar"
+          onClose={() => setArchiving(false)}
+          onConfirm={() => {
+            leaving.current = true;
+            void archiveRoutine(routineId).then(() => navigate('/routines'));
+          }}
+        />
+      )}
+
+      {blocker.state === 'blocked' && (
+        <Sheet title="Cambios sin guardar" onClose={() => blocker.reset?.()}>
+          <p className="confirm__text">Si sales ahora, los cambios de esta rutina se pierden</p>
+          <div className="form__actions">
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={() => void save().then(() => blocker.proceed?.())}
+            >
+              Guardar y salir
+            </button>
+            <button
+              type="button"
+              className="button button--danger"
+              onClick={() => blocker.proceed?.()}
+            >
+              Salir sin guardar
+            </button>
+            <button type="button" className="button" onClick={() => blocker.reset?.()}>
+              Seguir editando
+            </button>
+          </div>
+        </Sheet>
       )}
     </Screen>
   );
