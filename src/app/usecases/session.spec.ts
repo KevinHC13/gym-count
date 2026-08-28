@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import type {
   ExerciseId,
   GroupId,
@@ -239,7 +239,11 @@ describe.each(storeCases)('ciclo de vida de la sesión sobre $name', (storeCase)
 
       await makeStartWorkout(store, makeSeqIds('w'), makeFixedClock(NOW))('rt-1' as RoutineId);
 
-      // Nunca se ve la sesión a medio escribir: header, ejercicios y series llegan juntos.
+      // `Watchable` no promete avisar de forma síncrona: liveQuery lo hace en el
+      // siguiente tick. Lo que sí promete es que nunca se ve la sesión a medio escribir,
+      // así que la secuencia va de "sin sesión" a "sesión con sus 4 series", sin pasos
+      // intermedios.
+      await vi.waitFor(() => expect(seen.at(-1)).toBe(4));
       expect(seen).toEqual([null, 4]);
     });
   });

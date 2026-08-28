@@ -1,7 +1,7 @@
-import type { Table } from 'dexie';
 import type { Clock, OutboxOp, OutboxPort, TableName, Watchable } from '@/ports';
 import type { GymDb } from './db';
 import type { OutboxRecord } from './records';
+import { dbScope, type Scope } from './tx';
 import { fromLiveQuery } from './watch';
 
 /** Versión del formato de `payload`. Sube cuando cambia la forma de la fila remota; los
@@ -30,21 +30,14 @@ const toOp = (record: OutboxRecord): OutboxOp => ({
   ...(record.lastError === undefined ? {} : { lastError: record.lastError }),
 });
 
-/** Fila de datos con la marca local de sincronización. `settings` no la tiene: nunca se
- * borra, así que la anulación create+delete no le aplica. */
-type SyncableRow = { syncedAt: string | null };
-
-const dataTable = (db: GymDb, entity: TableName): Table<SyncableRow, string> | null =>
-  entity === 'settings' ? null : db.table<SyncableRow, string>(entity);
-
 /** Si la fila ya subió alguna vez. Sin este dato no se puede distinguir "creé esto y lo
  * borré antes de sincronizar" de "esto ya está en el servidor y lo borré". */
 const wasEntitySynced = async (
-  db: GymDb,
+  scope: Scope,
   entity: TableName,
   entityId: string,
 ): Promise<boolean> => {
-  const table = dataTable(db, entity);
+  const table = scope.dataTable(entity);
   if (!table) return true;
   const row = await table.get(entityId);
   return row?.syncedAt != null;
@@ -58,16 +51,22 @@ const wasEntitySynced = async (
  * Debe llamarse **dentro** de la transacción que escribe el dato: si el dato se guarda
  * y la operación no, el cambio nunca sube.
  */
-export async function enqueue(db: GymDb, input: EnqueueInput): Promise<void> {
-  const existing = await db.outbox
+export async function enqueue(scope: Scope, input: EnqueueInput): Promise<void> {
+  const existing = await scope.outbox
     .where('[entity+entityId]')
     .equals([input.entity, input.entityId])
     // Las operaciones en vuelo no se coalescen: ya se están subiendo.
     .filter((o) => o.status === 'pending')
     .first();
 
+  const wasSynced = await wasEntitySynced(scope, input.entity, input.entityId);
+
   if (!existing) {
-    await db.outbox.add({
+    // Borrar algo que nunca subió no le interesa al servidor. (El pull tiene que sellar
+    // `syncedAt` en lo que llega de remoto; si no, sus borrados no viajarían. Ver C29.)
+    if (input.op === 'delete' && !wasSynced) return;
+
+    await scope.outbox.add({
       entity: input.entity,
       entityId: input.entityId,
       op: input.op,
@@ -76,18 +75,18 @@ export async function enqueue(db: GymDb, input: EnqueueInput): Promise<void> {
       createdAt: input.createdAt,
       attempts: 0,
       status: 'pending',
-      wasSynced: await wasEntitySynced(db, input.entity, input.entityId),
+      wasSynced,
     });
     return;
   }
 
   // Crear algo y borrarlo antes de sincronizar no le interesa al servidor: se anula.
   if (input.op === 'delete' && existing.op === 'upsert' && !existing.wasSynced) {
-    await db.outbox.delete(existing.seq!);
+    await scope.outbox.delete(existing.seq!);
     return;
   }
 
-  await db.outbox.update(existing.seq!, {
+  await scope.outbox.update(existing.seq!, {
     op: input.op,
     payload: input.payload,
     payloadVersion: PAYLOAD_VERSION,
@@ -95,26 +94,8 @@ export async function enqueue(db: GymDb, input: EnqueueInput): Promise<void> {
   });
 }
 
-export const enqueueAll = async (
-  db: GymDb,
-  entity: TableName,
-  rows: { id: string }[],
-  op: 'upsert' | 'delete',
-  createdAt: string,
-  toPayload: (row: never) => Record<string, unknown>,
-): Promise<void> => {
-  for (const row of rows) {
-    await enqueue(db, {
-      entity,
-      entityId: row.id,
-      op,
-      payload: toPayload(row as never),
-      createdAt,
-    });
-  }
-};
-
 export function makeDexieOutbox(db: GymDb, clock: Clock): OutboxPort {
+  const scope = dbScope(db);
   const countByStatus = (status: OutboxRecord['status']) =>
     db.outbox.where('status').equals(status).count();
 
@@ -139,7 +120,7 @@ export function makeDexieOutbox(db: GymDb, clock: Clock): OutboxPort {
       const now = clock.now();
       await db.outbox.bulkDelete(seqs);
       for (const op of pushed) {
-        const table = dataTable(db, op.entity);
+        const table = scope.dataTable(op.entity);
         if (table) await table.update(op.entityId, { syncedAt: now });
         await db.outbox
           .where('[entity+entityId]')

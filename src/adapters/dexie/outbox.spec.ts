@@ -5,6 +5,7 @@ import { makeFixedClock } from '@/adapters/memory';
 import type { OutboxPort } from '@/ports';
 import { openGymDb, type GymDb } from './db';
 import { enqueue, makeDexieOutbox } from './outbox';
+import { dbScope } from './tx';
 
 const NOW = '2026-08-24T18:00:00.000Z';
 let db: GymDb;
@@ -28,10 +29,22 @@ const exerciseRow = (id: string, syncedAt: string | null = null) => ({
 });
 
 const upsert = (id: string, payload: Record<string, unknown> = { name: 'x' }) =>
-  enqueue(db, { entity: 'exercises', entityId: id, op: 'upsert', payload, createdAt: NOW });
+  enqueue(dbScope(db), {
+    entity: 'exercises',
+    entityId: id,
+    op: 'upsert',
+    payload,
+    createdAt: NOW,
+  });
 
 const remove = (id: string) =>
-  enqueue(db, { entity: 'exercises', entityId: id, op: 'delete', payload: {}, createdAt: NOW });
+  enqueue(dbScope(db), {
+    entity: 'exercises',
+    entityId: id,
+    op: 'delete',
+    payload: {},
+    createdAt: NOW,
+  });
 
 beforeEach(async () => {
   db = await openGymDb(`u-${Math.random().toString(36).slice(2)}`);
