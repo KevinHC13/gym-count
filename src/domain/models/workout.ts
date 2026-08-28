@@ -47,3 +47,12 @@ export interface WorkoutSummary {
   effectiveSetCount: number;
   tonnageKg: number;
 }
+
+/** Fila mínima para contar series efectivas por grupo y semana. `groupName` sale del
+ * snapshot, no del catálogo actual: mover un ejercicio de grupo hoy no reclasifica las
+ * semanas pasadas. Ver documento 04 §3. */
+export interface EffectiveSetRow {
+  exerciseId: ExerciseId;
+  groupName: string;
+  performedAt: string;
+}
