@@ -44,6 +44,7 @@ describe('openGymDb', () => {
       createdAt: '2026-08-24T18:00:00.000Z',
       updatedAt: '2026-08-24T18:00:00.000Z',
       deletedAt: null,
+      syncedAt: null,
     });
 
     expect(await a.exercises.count()).toBe(1);

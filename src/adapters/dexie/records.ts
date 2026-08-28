@@ -14,6 +14,13 @@ export interface BaseRecord {
   /** Tombstone. Las consultas filtran por `deletedAt === null`; la purga física es
    * aparte. Ver documento 01 §6. */
   deletedAt: string | null;
+  /**
+   * Cuándo subió esta fila por última vez, o null si nunca. Es local: no viaja en el
+   * payload ni existe en Postgres. Sin este dato, el outbox no puede distinguir "creé
+   * esto y lo borré antes de sincronizar" (se anula) de "esto ya existe en el servidor
+   * y lo borré" (tiene que viajar el delete). Ver documento 03 §2.2.
+   */
+  syncedAt: string | null;
 }
 
 export interface ExerciseGroupRecord extends BaseRecord {

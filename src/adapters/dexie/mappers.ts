@@ -42,6 +42,8 @@ export interface RecordMeta {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+  /** Se conserva de la fila anterior; solo el push lo escribe. */
+  syncedAt: string | null;
 }
 
 /** Metadatos de una fila que además se puede archivar y venir de la semilla. */
@@ -70,6 +72,7 @@ export const groupToRecord = (g: ExerciseGroup, meta: CatalogMeta): ExerciseGrou
   createdAt: meta.createdAt,
   updatedAt: meta.updatedAt,
   deletedAt: meta.deletedAt,
+  syncedAt: meta.syncedAt,
 });
 
 // ── Ejercicios ────────────────────────────────────────────────────────────────
@@ -99,6 +102,7 @@ export const exerciseToRecord = (e: Exercise, meta: CatalogMeta): ExerciseRecord
   createdAt: meta.createdAt,
   updatedAt: meta.updatedAt,
   deletedAt: meta.deletedAt,
+  syncedAt: meta.syncedAt,
 });
 
 // ── Rutinas ───────────────────────────────────────────────────────────────────
@@ -124,6 +128,7 @@ export const routineToRecord = (
   createdAt: meta.createdAt,
   updatedAt: meta.updatedAt,
   deletedAt: meta.deletedAt,
+  syncedAt: meta.syncedAt,
 });
 
 export const routineExerciseToDomain = (r: RoutineExerciseRecord): RoutineExercise => ({
@@ -151,6 +156,7 @@ export const routineExerciseToRecord = (
   createdAt: meta.createdAt,
   updatedAt: meta.updatedAt,
   deletedAt: meta.deletedAt,
+  syncedAt: meta.syncedAt,
 });
 
 export const plannedSetToDomain = (r: RoutineSetRecord): PlannedSet => ({
@@ -179,6 +185,7 @@ export const plannedSetToRecord = (s: PlannedSet, meta: RecordMeta): RoutineSetR
   createdAt: meta.createdAt,
   updatedAt: meta.updatedAt,
   deletedAt: meta.deletedAt,
+  syncedAt: meta.syncedAt,
 });
 
 // ── Sesiones ──────────────────────────────────────────────────────────────────
@@ -205,6 +212,7 @@ export const workoutToRecord = (w: Workout, meta: RecordMeta): WorkoutRecord => 
   createdAt: meta.createdAt,
   updatedAt: meta.updatedAt,
   deletedAt: meta.deletedAt,
+  syncedAt: meta.syncedAt,
 });
 
 export const workoutExerciseToDomain = (r: WorkoutExerciseRecord): WorkoutExercise => ({
@@ -240,6 +248,7 @@ export const workoutExerciseToRecord = (
   createdAt: meta.createdAt,
   updatedAt: meta.updatedAt,
   deletedAt: meta.deletedAt,
+  syncedAt: meta.syncedAt,
 });
 
 export const loggedSetToDomain = (r: WorkoutSetRecord): LoggedSet => ({
@@ -280,6 +289,7 @@ export const loggedSetToRecord = (s: LoggedSet, meta: RecordMeta): WorkoutSetRec
   createdAt: meta.createdAt,
   updatedAt: meta.updatedAt,
   deletedAt: meta.deletedAt,
+  syncedAt: meta.syncedAt,
 });
 
 // ── Peso corporal y configuración ─────────────────────────────────────────────
@@ -298,6 +308,7 @@ export const bodyWeightToRecord = (b: BodyWeight, meta: RecordMeta): BodyWeightR
   createdAt: meta.createdAt,
   updatedAt: meta.updatedAt,
   deletedAt: meta.deletedAt,
+  syncedAt: meta.syncedAt,
 });
 
 export const settingsToDomain = (r: SettingsRecord): Settings => ({
