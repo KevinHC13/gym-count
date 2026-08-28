@@ -1,0 +1,201 @@
+import { describe, it, expect } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { makeFixedClock, makeMemoryStore, makeSeqIds } from '@/adapters/memory';
+import { makeUseCases, type Container } from '@/app/container';
+import type { ExerciseId, GroupId, RoutineId } from '@/domain/models';
+import type { LocalStore } from '@/ports';
+import { aGroup, aRoutine, anExercise } from '@/testing/factories';
+import { ContainerProvider } from '../app/ContainerProvider';
+import { routes } from './index';
+
+const CHEST = 'g-chest' as GroupId;
+const CATALOG = ['Press de banca', 'Aperturas', 'Fondos', 'Extensión con cuerda', 'Remo'];
+
+const makeStore = () =>
+  makeMemoryStore({
+    groups: [aGroup({ id: CHEST, name: 'Pecho' })],
+    exercises: CATALOG.map((name, index) =>
+      anExercise({ id: `ex-${index}` as ExerciseId, groupId: CHEST, name }),
+    ),
+    routines: [aRoutine({ id: 'rt-1' as RoutineId, name: 'Torso A' })],
+  });
+
+/** Monta la app en la ruta dada. Se puede volver a montar con el mismo almacén, que es
+ * lo que hace un "recargar la página". */
+const mount = (store: LocalStore, path: string) => {
+  const clock = makeFixedClock('2026-08-24T18:00:00.000Z');
+  const ids = makeSeqIds('nuevo');
+  const container: Container = {
+    identity: { userId: 'u-test', email: 'yo@dispositivo' },
+    store,
+    clock,
+    ids,
+    usecases: makeUseCases(store, ids, clock),
+    close: () => {},
+  };
+  const view = render(
+    <ContainerProvider container={container}>
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+    </ContainerProvider>,
+  );
+  return view;
+};
+
+const addExercise = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+  await user.click(screen.getByRole('button', { name: /Ejercicio$/ }));
+  const sheet = await screen.findByRole('dialog', { name: 'Agregar ejercicio' });
+  await user.click(within(sheet).getByRole('button', { name }));
+};
+
+describe('detalle de rutina', () => {
+  it('arma una rutina de 4 ejercicios con series y objetivos, reordena y sobrevive a la recarga', async () => {
+    const user = userEvent.setup();
+    const store = makeStore();
+    const view = mount(store, '/routines/rt-1');
+
+    await screen.findByRole('heading', { name: 'Torso A' });
+
+    for (const name of CATALOG.slice(0, 4)) await addExercise(user, name);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(
+      CATALOG.slice(0, 4),
+    );
+
+    // Dos series más en el primer ejercicio, con objetivos.
+    const benchSection = screen
+      .getByRole('heading', { name: 'Press de banca' })
+      .closest('section')!;
+    await user.click(within(benchSection).getByRole('button', { name: /Serie$/ }));
+    await user.click(within(benchSection).getByRole('button', { name: /Serie$/ }));
+
+    await user.type(screen.getByLabelText('Serie 1 de Press de banca: repeticiones mínimas'), '6');
+    await user.type(screen.getByLabelText('Serie 1 de Press de banca: repeticiones máximas'), '8');
+    await user.type(screen.getByLabelText('Serie 1 de Press de banca: peso'), '80');
+
+    // Reordenar: Aperturas sube al primer lugar.
+    await user.click(screen.getByRole('button', { name: 'Subir Aperturas' }));
+
+    await user.click(screen.getByRole('button', { name: 'Guardar rutina' }));
+    expect(await screen.findByText('Rutina guardada')).toBeInTheDocument();
+
+    // "Recargar la página": se desmonta todo y se vuelve a montar sobre el mismo almacén.
+    view.unmount();
+    mount(store, '/routines/rt-1');
+
+    await screen.findByRole('heading', { name: 'Torso A' });
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Aperturas',
+      'Press de banca',
+      'Fondos',
+      'Extensión con cuerda',
+    ]);
+    expect(screen.getByLabelText('Serie 1 de Press de banca: repeticiones mínimas')).toHaveValue(
+      '6',
+    );
+    expect(screen.getByLabelText('Serie 1 de Press de banca: repeticiones máximas')).toHaveValue(
+      '8',
+    );
+    expect(screen.getByLabelText('Serie 1 de Press de banca: peso')).toHaveValue('80');
+    expect(screen.getByLabelText('Serie 3 de Press de banca: peso')).toBeInTheDocument();
+    // Interacción larga: se le da margen para no depender de la carga de la máquina.
+  }, 20_000);
+
+  it('quitar un ejercicio se lleva sus series', async () => {
+    const user = userEvent.setup();
+    const store = makeStore();
+    mount(store, '/routines/rt-1');
+    await screen.findByRole('heading', { name: 'Torso A' });
+
+    await addExercise(user, 'Press de banca');
+    await addExercise(user, 'Fondos');
+    await user.click(screen.getByRole('button', { name: 'Quitar Press de banca' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar rutina' }));
+    await screen.findByText('Rutina guardada');
+
+    const saved = await store.routines.getFull('rt-1' as RoutineId);
+    expect(saved?.exercises).toHaveLength(1);
+    expect(saved?.sets).toHaveLength(1);
+  });
+
+  it('duplicar deja una copia independiente', async () => {
+    const user = userEvent.setup();
+    const store = makeStore();
+    mount(store, '/routines/rt-1');
+    await screen.findByRole('heading', { name: 'Torso A' });
+
+    await addExercise(user, 'Press de banca');
+    await user.click(screen.getByRole('button', { name: 'Guardar rutina' }));
+    await screen.findByText('Rutina guardada');
+    await user.click(screen.getByRole('button', { name: /Duplicar/ }));
+
+    expect(await screen.findByRole('heading', { name: 'Torso A (copia)' })).toBeInTheDocument();
+    expect(await store.routines.list()).toHaveLength(2);
+  });
+
+  it('archivar la saca de la lista', async () => {
+    const user = userEvent.setup();
+    const store = makeStore();
+    mount(store, '/routines/rt-1');
+    await screen.findByRole('heading', { name: 'Torso A' });
+
+    await user.click(screen.getByRole('button', { name: 'Archivar' }));
+
+    expect(await screen.findByRole('heading', { name: 'Rutinas' })).toBeInTheDocument();
+    expect(screen.getByText('Crea una rutina para empezar')).toBeInTheDocument();
+  });
+
+  it('Empezar congela la rutina y abre la sesión', async () => {
+    const user = userEvent.setup();
+    const store = makeStore();
+    mount(store, '/routines/rt-1');
+    await screen.findByRole('heading', { name: 'Torso A' });
+
+    await addExercise(user, 'Press de banca');
+    await user.click(screen.getByRole('button', { name: 'Guardar rutina' }));
+    await screen.findByText('Rutina guardada');
+    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+
+    // La sesión es pantalla completa: se reconoce por su salida, no por el título, que
+    // comparte con el detalle de la rutina.
+    expect(await screen.findByRole('link', { name: 'Volver a Hoy' })).toBeInTheDocument();
+    const active = await store.workouts.getActive();
+    expect(active?.exercises.map((e) => e.exerciseName)).toEqual(['Press de banca']);
+    expect(active?.sets).toHaveLength(1);
+  });
+
+  it('avisa en español si ya hay una sesión en curso', async () => {
+    const user = userEvent.setup();
+    const store = makeStore();
+    mount(store, '/routines/rt-1');
+    await screen.findByRole('heading', { name: 'Torso A' });
+
+    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    await screen.findByRole('link', { name: 'Volver a Hoy' });
+
+    // Segunda vez, ya con sesión activa: el caso de uso lanza y la pantalla lo traduce.
+    mount(store, '/routines/rt-1');
+    const [detail] = await screen.findAllByRole('button', { name: 'Empezar' });
+    await user.click(detail!);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Ya tienes una sesión en curso. Termínala o abandónala primero',
+    );
+  });
+});
+
+describe('lista de rutinas', () => {
+  it('crea una rutina y entra a su detalle', async () => {
+    const user = userEvent.setup();
+    const store = makeMemoryStore();
+    mount(store, '/routines');
+
+    await user.click(await screen.findByRole('button', { name: 'Nueva rutina' }));
+    const sheet = screen.getByRole('dialog', { name: 'Nueva rutina' });
+    await user.type(within(sheet).getByLabelText('Nombre'), 'Pierna B');
+    await user.click(within(sheet).getByRole('button', { name: 'Crear rutina' }));
+
+    expect(await screen.findByRole('heading', { name: 'Pierna B' })).toBeInTheDocument();
+    expect(await store.routines.list()).toHaveLength(1);
+  });
+});

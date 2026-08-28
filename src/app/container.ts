@@ -4,6 +4,7 @@ import type { Clock, Identity, Ids, LocalStore } from '@/ports';
 import catalogJson from '@/seed/catalog.v1.json';
 import { makeApplySeed, parseSeedCatalog, type SeedResult } from './usecases/applySeed';
 import { makeArchiveExercise } from './usecases/archiveExercise';
+import { makeArchiveRoutine } from './usecases/archiveRoutine';
 import { makeAddExtraSet, makeRemoveSet } from './usecases/addExtraSet';
 import { makeCreateExercise } from './usecases/createExercise';
 import { makeCreateGroup } from './usecases/createGroup';
@@ -46,6 +47,7 @@ export interface UseCases {
   createRoutine: ReturnType<typeof makeCreateRoutine>;
   updateRoutine: ReturnType<typeof makeUpdateRoutine>;
   duplicateRoutine: ReturnType<typeof makeDuplicateRoutine>;
+  archiveRoutine: ReturnType<typeof makeArchiveRoutine>;
   startWorkout: ReturnType<typeof makeStartWorkout>;
   resumeWorkout: ReturnType<typeof makeResumeWorkout>;
   finishWorkout: ReturnType<typeof makeFinishWorkout>;
@@ -76,6 +78,7 @@ export function makeUseCases(store: LocalStore, ids: Ids, clock: Clock): UseCase
     createRoutine: makeCreateRoutine(store, ids),
     updateRoutine: makeUpdateRoutine(store),
     duplicateRoutine: makeDuplicateRoutine(store, ids),
+    archiveRoutine: makeArchiveRoutine(store),
     startWorkout: makeStartWorkout(store, ids, clock),
     resumeWorkout: makeResumeWorkout(store),
     finishWorkout: makeFinishWorkout(store, clock),

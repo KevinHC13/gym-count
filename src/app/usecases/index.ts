@@ -19,3 +19,4 @@ export {
 } from './modifyWorkout';
 export { makeApplySeed, parseSeedCatalog, type SeedCatalog, type SeedResult } from './applySeed';
 export { makeUpdateExercise, makeUnarchiveExercise } from './updateExercise';
+export { makeArchiveRoutine } from './archiveRoutine';

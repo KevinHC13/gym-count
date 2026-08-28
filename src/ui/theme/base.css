@@ -307,3 +307,73 @@ button {
   border-right: 0;
   border-top: 0;
 }
+
+/* ── Detalle de rutina ────────────────────────────────────────────────────── */
+
+.routine-exercise {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--unit) * 2);
+}
+
+.routine-exercise__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--unit) * 2);
+}
+
+.routine-exercise__actions {
+  display: flex;
+  gap: var(--unit);
+  color: var(--iron);
+}
+
+.routine-exercise__actions button {
+  min-width: 40px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.planned-set {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--unit) * 2);
+  padding: var(--unit) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.planned-set__field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.planned-set__field input {
+  min-height: 44px;
+  padding: 0 calc(var(--unit) * 2);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--hairline-firm);
+  background: var(--surface);
+  color: var(--chalk);
+  width: 100%;
+  font-family: var(--font-data);
+}
+
+.planned-set > button {
+  color: var(--iron);
+  min-width: 40px;
+  min-height: 44px;
+}
+
+.form__actions--row {
+  flex-direction: row;
+}
+
+.button {
+  gap: var(--unit);
+}
