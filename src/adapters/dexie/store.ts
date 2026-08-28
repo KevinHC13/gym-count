@@ -1,4 +1,4 @@
-import type { Table } from 'dexie';
+import Dexie, { type Table } from 'dexie';
 import type {
   BodyWeight,
   EffectiveSetRow,
@@ -492,42 +492,65 @@ export function makeDexieStore(db: GymDb, userId: string, clock: Clock): LocalSt
 
     history: {
       lastSessionOf: async (exerciseId, excludeWorkoutId) => {
-        const candidates = (await historyOf(exerciseId)).map(loggedSetToDomain).filter(isEffective);
-        if (candidates.length === 0) return [];
+        // Se camina el índice [exerciseId+performedAt] hacia atrás por lotes hasta topar
+        // con la primera serie utilizable, en vez de traer el historial entero: con
+        // cientos de sesiones sembradas la diferencia es de dos órdenes de magnitud.
+        const parents = new Map<string, WorkoutExerciseRecord | undefined>();
+        const headers = new Map<string, WorkoutRecord | undefined>();
 
-        const parents = new Map(
-          (
-            await t.workoutExercises
-              .where('id')
-              .anyOf([...new Set(candidates.map((s) => s.workoutExerciseId as string))])
-              .toArray()
-          ).map((e) => [e.id, e.workoutId]),
-        );
-        const headers = new Map(
-          (
-            await t.workouts
-              .where('id')
-              .anyOf([...new Set(parents.values())])
-              .toArray()
-          ).map((w) => [w.id, w]),
-        );
-
-        const usable = candidates.filter((set) => {
-          const workoutId = parents.get(set.workoutExerciseId);
-          if (workoutId === undefined || workoutId === excludeWorkoutId) return false;
-          const header = headers.get(workoutId);
+        const workoutIdOf = async (set: LoggedSet): Promise<string | null> => {
+          const parentId = set.workoutExerciseId as string;
+          if (!parents.has(parentId)) parents.set(parentId, await t.workoutExercises.get(parentId));
+          const parent = parents.get(parentId);
+          if (!parent || parent.deletedAt !== null) return null;
+          if (!headers.has(parent.workoutId)) {
+            headers.set(parent.workoutId, await t.workouts.get(parent.workoutId));
+          }
+          const header = headers.get(parent.workoutId);
+          if (!header || header.deletedAt !== null) return null;
           // La sesión en curso no es referencia de nada: todavía se está haciendo.
-          return (
-            header !== undefined && header.deletedAt === null && header.status !== 'in_progress'
-          );
-        });
+          if (header.status === 'in_progress') return null;
+          if (header.id === excludeWorkoutId) return null;
+          return header.id;
+        };
 
-        const last = usable.sort((a, b) => a.performedAt.localeCompare(b.performedAt)).at(-1);
-        if (!last) return [];
-        const lastWorkoutId = parents.get(last.workoutExerciseId);
-        return usable
-          .filter((set) => parents.get(set.workoutExerciseId) === lastWorkoutId)
-          .sort(byPosition);
+        const BATCH = 60;
+        let found: string | null = null;
+        for (let offset = 0; found === null; offset += BATCH) {
+          const batch = alive(
+            await t.workoutSets
+              .where('[exerciseId+performedAt]')
+              .between([exerciseId, Dexie.minKey], [exerciseId, Dexie.maxKey])
+              .reverse()
+              .offset(offset)
+              .limit(BATCH)
+              .toArray(),
+          ).map(loggedSetToDomain);
+          if (batch.length === 0) return [];
+
+          for (const set of batch) {
+            if (!isEffective(set)) continue;
+            const workoutId = await workoutIdOf(set);
+            if (workoutId !== null) {
+              found = workoutId;
+              break;
+            }
+          }
+        }
+
+        // Ya con la sesión identificada, sus series salen por el índice del padre.
+        const ownParents = alive(
+          await t.workoutExercises.where('workoutId').equals(found).toArray(),
+        ).filter((e) => e.exerciseId === exerciseId);
+        const sets: LoggedSet[] = [];
+        for (const parent of ownParents) {
+          sets.push(
+            ...alive(await t.workoutSets.where('workoutExerciseId').equals(parent.id).toArray())
+              .map(loggedSetToDomain)
+              .filter(isEffective),
+          );
+        }
+        return sets.sort(byPosition);
       },
 
       bestSetOf: async (exerciseId) =>
