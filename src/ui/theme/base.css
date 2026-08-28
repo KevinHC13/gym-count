@@ -377,3 +377,161 @@ button {
 .button {
   gap: var(--unit);
 }
+
+/* ── Componentes de sesión ────────────────────────────────────────────────── */
+
+.number-field {
+  display: flex;
+  align-items: center;
+  gap: var(--unit);
+}
+
+.number-field__step {
+  width: 56px;
+  height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--hairline-firm);
+  color: inherit;
+}
+
+.number-field__value {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+}
+
+.number-field__value input {
+  width: 100%;
+  text-align: center;
+  font-size: 40px;
+  background: none;
+  border: 0;
+  color: inherit;
+  padding: 0;
+}
+
+/* Sin flechas nativas: el stepper es el nuestro. */
+.number-field__value input::-webkit-outer-spin-button,
+.number-field__value input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.plate-bar {
+  display: flex;
+  gap: 1px;
+  height: 6px;
+  width: 100%;
+}
+
+.plate-bar__segment {
+  flex-basis: 0;
+  min-width: 2px;
+}
+
+.plate-bar__segment--remainder {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--iron-dim),
+    var(--iron-dim) 2px,
+    transparent 2px,
+    transparent 4px
+  );
+}
+
+.plate-bar__button {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: calc(var(--unit) * 2) 0 0;
+}
+
+.set-row {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--unit) * 2);
+  padding: calc(var(--unit) * 2) calc(var(--unit) * 2) calc(var(--unit) * 2)
+    calc(var(--unit) * 2 - 3px);
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.set-row--activa {
+  background: var(--chalk);
+  color: var(--canvas);
+  border-left-color: var(--plate-20);
+}
+
+.set-row--activa .unit,
+.set-row--completada .set-row__reference {
+  color: inherit;
+}
+
+.set-row--completada {
+  color: var(--iron);
+}
+
+.set-row__main {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--unit) * 2);
+}
+
+.set-row__index {
+  width: 16px;
+  flex: none;
+}
+
+.set-row__summary {
+  display: flex;
+  align-items: baseline;
+  gap: var(--unit);
+  flex: 1;
+  min-height: var(--touch-min);
+  color: inherit;
+  text-align: left;
+}
+
+.set-row__weight,
+.set-row__reps {
+  font-size: 28px;
+}
+
+.set-row__times {
+  color: var(--iron);
+}
+
+.set-row__inputs {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--unit) * 2);
+  flex: 1;
+}
+
+.set-row__reference {
+  font-size: 13px;
+  color: var(--iron-dim);
+  white-space: nowrap;
+}
+
+.set-row__record {
+  color: var(--record);
+}
+
+.set-row__complete {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--hairline-firm);
+  color: inherit;
+}

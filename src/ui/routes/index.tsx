@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { AppLayout } from '../components/AppLayout';
+import { ComponentsPage } from './dev/ComponentsPage';
 import { TokensPage } from './dev/TokensPage';
 import { ExercisesPage } from './ExercisesPage';
 import { ProgressPage } from './ProgressPage';
@@ -22,6 +23,7 @@ export const routes: RouteObject[] = [
       { path: '/exercises', element: <ExercisesPage /> },
       { path: '/settings', element: <SettingsPage /> },
       { path: '/dev/tokens', element: <TokensPage /> },
+      { path: '/dev/components', element: <ComponentsPage /> },
     ],
   },
   // Fuera del cascarón: pantalla completa.
