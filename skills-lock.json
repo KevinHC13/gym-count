@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "skills": {
+    "frontend-patterns": {
+      "source": "affaan-m/ECC",
+      "sourceType": "github",
+      "skillPath": "skills/frontend-patterns/SKILL.md",
+      "computedHash": "cda7d74619e78bc6c58e7f7f4fa7a9d831ec71ae4629550e4d7b53876692e4d3"
+    },
+    "ui-ux-design": {
+      "source": "hicay/claude-code-skills",
+      "sourceType": "github",
+      "skillPath": "ui-ux-design/SKILL.md",
+      "computedHash": "e5023b124ebfa57f7295cea3aa061b3895f5a75842bee10cd4ef7a476dba356f"
+    }
+  }
+}
