@@ -268,7 +268,16 @@ Corriendo:
   a media cuenta dejaba el anillo vacío con el número corriendo. `totalMs` solo crece,
   así que cuatro toques de +15s no lo desbordan.
 - Tiempo en mono 24 px.
-- Al terminar: notificación del sistema, sonido y la barra pasa a `--ok` por 3 s. El
+- Al terminar: campana sintetizada (dos parciales con caída exponencial, sin archivo de
+  audio que precachear), vibración `[180, 90, 180]`, notificación del sistema y la barra
+  pasa a `--ok` por 3 s. El reparto depende de si la app está a la vista: **en primer
+  plano** avisa la app —campana y vibración— y la notificación va en `silent: true` para
+  no sonar dos veces; **en segundo plano** es al revés, porque el audio de una pestaña
+  oculta se estrangula y `vibrate` no hace nada. La campana se apaga desde Ajustes
+  (`settings.timerSound`); la vibración no tiene interruptor a propósito, porque es
+  justo el aviso que sirve con el teléfono en silencio. Negar el permiso de
+  notificaciones no deja al usuario sin aviso: la campana y la vibración no dependen de
+  él. El
   verde se dispara en el flanco corriendo → parado en 0, y **no** al saltar: `cancel()`
   deja el mismo estado que terminar, así que quien sabe la diferencia es quien pulsa
   saltar y lo marca antes de llamar al puerto.

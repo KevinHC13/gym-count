@@ -66,7 +66,8 @@ en medio de una sesión. Todo lo demás se subordina a eso.
 - La duración se elige de unos presets y queda guardada en el ejercicio de la sesión, así
   que las series siguientes ya arrancan con ella.
 - Ajustable en vivo, pausable, reiniciable.
-- Notifica al terminar con sonido y notificación del sistema.
+- Notifica al terminar con campana, vibración y notificación del sistema. La campana se
+  apaga desde Ajustes; la vibración no, porque es el aviso que funciona en silencio.
 - Sobrevive a que la app pase a segundo plano.
 
 ### 3.6 Historial

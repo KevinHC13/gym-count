@@ -95,6 +95,16 @@ export const SettingsPage = () => {
             <span className="unit field__suffix">segundos</span>
           </span>
         </label>
+        {/* La vibración no tiene interruptor a propósito: es el aviso que funciona con
+            el teléfono en silencio, que es como está en un gimnasio. */}
+        <label className="field field--inline">
+          <span>Campana al terminar el descanso</span>
+          <input
+            type="checkbox"
+            checked={settings.timerSound}
+            onChange={(event) => updateSettings({ timerSound: event.target.checked })}
+          />
+        </label>
       </section>
 
       <section>

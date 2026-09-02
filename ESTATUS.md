@@ -180,6 +180,13 @@ descuido. Cada una tiene su razón.
     `setWorkoutExerciseRest`. `TimerState` ganó `totalMs` para que el progreso no
     dependa de estado de la interfaz.
 
+17. **`settings.timerSound` dejó de ser un ajuste muerto.** Estaba persistido y mapeado
+    en todas partes pero ningún código lo leía; ahora enciende la campana del fin del
+    descanso y tiene su casilla en Ajustes. La vibración deliberadamente **no** depende
+    de él: es el aviso que sirve con el teléfono en silencio. No hay ajuste para la
+    vibración porque habría que añadir un campo a `Settings` y versionar Dexie, y nadie
+    lo ha pedido.
+
 ## Riesgos y trampas conocidas
 
 1. **El pull tiene que sellar `syncedAt` (C29).** Las filas locales llevan una marca

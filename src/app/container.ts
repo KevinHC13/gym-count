@@ -134,7 +134,11 @@ export async function createContainer(identity: Identity): Promise<Container> {
   const ids = makeUuidIds();
   const db: GymDb = await openGymDb(identity.userId);
   const store = makeDexieStore(db, identity.userId, clock);
-  const notifier = makeBrowserNotifier();
+  // El ajuste se lee al sonar, no aquí: cambiarlo a media sesión tiene que surtir
+  // efecto en el descanso siguiente sin recargar la app.
+  const notifier = makeBrowserNotifier({
+    isSoundEnabled: () => store.settings.get().then((s) => s.timerSound),
+  });
 
   return {
     identity,

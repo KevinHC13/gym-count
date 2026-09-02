@@ -353,6 +353,10 @@ export const SessionPage = () => {
         exerciseName={current?.exerciseName ?? null}
         restSeconds={current?.restSeconds ?? settings.defaultRestSeconds}
         onPickRest={(seconds) => {
+          // Este toque es la única oportunidad de desbloquear el audio y pedir el
+          // permiso si el descanso arrancó desde la hoja y no al completar una serie:
+          // sin un gesto del usuario, la campana del final nunca sonaría.
+          void notifier.requestPermission();
           if (currentId) void setWorkoutExerciseRest(currentId, seconds);
         }}
       />
