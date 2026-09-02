@@ -311,9 +311,15 @@ toque fuera y con Escape). Es donde se elige la duración:
 - Cuenta atrás en mono 72 px, que es la vista para dejar el teléfono en el suelo y verlo
   de lejos. En reposo muestra la duración seleccionada, no un `0:00` muerto.
 - `Progress` lineal en `--timer` debajo del número.
-- `ToggleGroup` de selección única con siete presets —30 s, 45 s, 1:00, 1:30, 2:00,
-  3:00, 5:00— en cuatro columnas, cada botón de 48 px. Son siete a propósito: con una
-  lista más larga, elegir entre series cuesta más atención que el descanso.
+- `ToggleGroup` de selección única con ocho presets —30 s, 45 s, 1:00, 1:30, 2:00, 3:00,
+  4:00, 5:00— en dos filas de cuatro, cada botón de 48 px de alto y del ancho de su
+  celda. Son ocho porque la rejilla es de cuatro columnas y con siete la segunda fila
+  dejaba un hueco que se leía como algo a medio dibujar; con una lista mucho más larga,
+  elegir entre series costaría más atención que el descanso.
+- El grupo lleva `w-full` y cada botón también: el `ToggleGroup` generado por shadcn trae
+  `w-fit` y sus items `w-auto shrink-0`, así que sin sobrescribirlos la rejilla se
+  encogía al contenido y los presets quedaban apelmazados en la mitad izquierda de la
+  hoja. Al ancho completo, la rejilla alinea con los botones de acción de abajo.
 - Elegir un preset hace **dos cosas de un solo toque**: arranca el descanso y lo fija en
   el `WorkoutExercise` vía `setWorkoutExerciseRest`. Pedir "elige" y luego "inicia" con
   las manos ocupadas es un toque de más por serie. La hoja no se cierra al elegir: el

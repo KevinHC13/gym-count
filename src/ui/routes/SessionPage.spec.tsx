@@ -423,7 +423,7 @@ describe('temporizador de descanso', () => {
 
     const presets = await screen.findByRole('radiogroup', { name: 'Duración del descanso' }, LAZY);
     expect(presets).toBeInTheDocument();
-    // Los siete presets, y el del ejercicio marcado.
+    // Los presets, con el del ejercicio marcado.
     expect(screen.getByRole('radio', { name: '3:00' })).toHaveAttribute('data-state', 'on');
     expect(screen.getByRole('radio', { name: '0:30' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: '5:00' })).toBeInTheDocument();

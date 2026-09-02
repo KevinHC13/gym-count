@@ -90,7 +90,10 @@ export const RestDrawer = ({
             type="single"
             value={String(restSeconds)}
             aria-label="Duración del descanso"
-            className="grid grid-cols-4 gap-2"
+            // `w-full` no es decorativo: el ToggleGroup de shadcn viene con `w-fit`, así
+            // que sin esto la rejilla se encoge al contenido y los presets quedaban
+            // apelmazados en la mitad izquierda de la hoja.
+            className="grid w-full grid-cols-4 gap-2"
             onValueChange={(value) => {
               // El grupo emite '' al volver a tocar el activo. Reiniciar el mismo
               // descanso es una petición legítima —te distrajiste—, así que se respeta.
@@ -101,7 +104,9 @@ export const RestDrawer = ({
               <ToggleGroupItem
                 key={seconds}
                 value={String(seconds)}
-                className="min-h-touch rounded-lg border border-input bg-surface font-mono text-base tabular-nums data-[state=on]:border-timer data-[state=on]:bg-timer data-[state=on]:text-chalk"
+                // `w-full` vence al `w-auto`/`shrink-0` del componente generado: cada
+                // preset ocupa su celda entera y los ocho quedan del mismo tamaño.
+                className="min-h-touch w-full rounded-lg border border-input bg-surface font-mono text-base tabular-nums data-[state=on]:border-timer data-[state=on]:bg-timer data-[state=on]:text-chalk"
               >
                 {formatRemaining(seconds * 1000)}
               </ToggleGroupItem>

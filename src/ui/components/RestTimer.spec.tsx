@@ -36,7 +36,7 @@ describe('RestTimer', () => {
     expect(screen.getByRole('button', { name: /Descansar 3:00/ })).toBeInTheDocument();
   });
 
-  it('abre la hoja con los siete presets', async () => {
+  it('abre la hoja con los ocho presets', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     setup();
 
@@ -45,7 +45,8 @@ describe('RestTimer', () => {
     expect(
       await screen.findByText('Descanso · Press de banca', undefined, LAZY),
     ).toBeInTheDocument();
-    for (const label of ['0:30', '0:45', '1:00', '1:30', '2:00', '3:00', '5:00']) {
+    // Ocho, en dos filas de cuatro: con siete quedaba un hueco al final de la segunda.
+    for (const label of ['0:30', '0:45', '1:00', '1:30', '2:00', '3:00', '4:00', '5:00']) {
       expect(screen.getByRole('radio', { name: label })).toBeInTheDocument();
     }
   }, 15_000);
