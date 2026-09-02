@@ -195,6 +195,20 @@ descuido. Cada una tiene su razón.
     por montaje** (ref `prefilled`). Si se quita esa guarda, vaciar un campo a propósito
     deja de ser posible, porque el efecto lo repone en el render siguiente.
 
+19. **`useLoad` limpia el valor cuando cambian sus dependencias.** Antes solo lo hacía
+    en el primer montaje: al cambiar de ejercicio afirmaba `loading: false` con el
+    resultado de la consulta **anterior** mientras la nueva estaba en vuelo. El
+    prellenado de la sesión se creía esa mentira, daba las series por rellenas con nada
+    y el peso de la vez pasada no aparecía nunca. `reload()` sigue conservando el valor
+    a la vista, que es lo que el documento pedía para no parpadear.
+
+    La lección de proceso: **el fallo no lo veía ningún test de interfaz porque todos
+    corrían contra el almacén en memoria**, que entrega la sesión en el primer render.
+    Dexie la entrega un tick después, y ahí es donde vivía el error.
+    `SessionPrefill.spec.tsx` corre con `describe.each(storeCases)` contra los dos
+    justamente por eso; cualquier prueba de interfaz sensible al orden de llegada de los
+    datos debería hacer lo mismo.
+
 ## Riesgos y trampas conocidas
 
 1. **El pull tiene que sellar `syncedAt` (C29).** Las filas locales llevan una marca
