@@ -184,6 +184,12 @@ arranque automático al completar serie.
 *Aceptación:* con la app en segundo plano 3 minutos, la notificación llega en el
 segundo correcto. Test unitario del puerto con reloj falso.
 
+*Ampliado después de C24, por uso real:* la barra está presente toda la sesión y el
+descanso también arranca a demanda, con la duración elegida de siete presets en una hoja
+flotante (`RestDrawer`); elegir uno la fija en el `WorkoutExercise`
+(`setWorkoutExerciseRest`). `TimerState` incluye `totalMs`, el denominador del progreso.
+Ver documento 05 §3.4.
+
 ### C24 · Historial y progreso
 Feed en Hoy, detalle de sesión, edición de sesión pasada, `ProgressChart`, volumen
 semanal, récords, peso corporal.

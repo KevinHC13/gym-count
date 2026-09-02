@@ -24,6 +24,7 @@ import {
   makeAddExerciseToWorkout,
   makeReorderWorkoutExercises,
   makeReplaceExerciseInWorkout,
+  makeSetWorkoutExerciseRest,
   makeSkipExerciseInWorkout,
 } from './usecases/modifyWorkout';
 import {
@@ -84,6 +85,7 @@ export interface UseCases {
   addExerciseToWorkout: ReturnType<typeof makeAddExerciseToWorkout>;
   replaceExerciseInWorkout: ReturnType<typeof makeReplaceExerciseInWorkout>;
   skipExerciseInWorkout: ReturnType<typeof makeSkipExerciseInWorkout>;
+  setWorkoutExerciseRest: ReturnType<typeof makeSetWorkoutExerciseRest>;
   reorderWorkoutExercises: ReturnType<typeof makeReorderWorkoutExercises>;
 }
 
@@ -122,6 +124,7 @@ export function makeUseCases(store: LocalStore, ids: Ids, clock: Clock): UseCase
     addExerciseToWorkout: makeAddExerciseToWorkout(store, ids, clock),
     replaceExerciseInWorkout: makeReplaceExerciseInWorkout(store, ids, clock),
     skipExerciseInWorkout: makeSkipExerciseInWorkout(store),
+    setWorkoutExerciseRest: makeSetWorkoutExerciseRest(store),
     reorderWorkoutExercises: makeReorderWorkoutExercises(store),
   };
 }

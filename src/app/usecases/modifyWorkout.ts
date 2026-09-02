@@ -199,6 +199,26 @@ export function makeSkipExerciseInWorkout(store: LocalStore) {
   };
 }
 
+/**
+ * Fija el descanso del ejercicio en la sesión en curso. Se guarda —y no se queda en
+ * memoria de la interfaz— porque el usuario elige la duración una vez y espera que las
+ * series siguientes de ese ejercicio ya arranquen con ella, incluso si cerró la app
+ * entre series. `null` devuelve el ejercicio al descanso por omisión de los ajustes.
+ */
+export function makeSetWorkoutExerciseRest(store: LocalStore) {
+  return async function setWorkoutExerciseRest(
+    workoutExerciseId: WorkoutExerciseId,
+    restSeconds: number | null,
+  ): Promise<void> {
+    return store.transact(async (r) => {
+      const active = await r.workouts.getActive();
+      const target = active?.exercises.find((e) => e.id === workoutExerciseId);
+      if (!target) return;
+      await r.workouts.putExercises([{ ...target, restSeconds }]);
+    });
+  };
+}
+
 /** Reordena los ejercicios de la sesión. Los que no vengan en la lista quedan al final,
  * en su orden actual: la interfaz solo manda lo que el usuario movió. */
 export function makeReorderWorkoutExercises(store: LocalStore) {

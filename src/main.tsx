@@ -1,8 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './ui/theme/fonts.css';
+// tokens.css define las variables y tailwind.css las lee con @theme. base.css no se
+// importa aquí: entra desde tailwind.css dentro de la capa `components`, que es lo que
+// deja convivir los estilos BEM con las utilidades. Ver el comentario allí.
 import './ui/theme/tokens.css';
-import './ui/theme/base.css';
+import './ui/theme/tailwind.css';
 import { createContainer } from './app/container';
 import { ContainerProvider } from './ui/app/ContainerProvider';
 import { Router } from './ui/Router';

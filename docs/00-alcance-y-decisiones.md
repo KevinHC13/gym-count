@@ -61,6 +61,10 @@ en medio de una sesión. Todo lo demás se subordina a eso.
 
 ### 3.5 Temporizador de descanso
 - Arranca automáticamente al completar una serie, con el descanso del ejercicio.
+- También arranca a demanda, sin haber completado nada: el botón de descanso está en la
+  barra durante toda la sesión.
+- La duración se elige de unos presets y queda guardada en el ejercicio de la sesión, así
+  que las series siguientes ya arrancan con ella.
 - Ajustable en vivo, pausable, reiniciable.
 - Notifica al terminar con sonido y notificación del sistema.
 - Sobrevive a que la app pase a segundo plano.

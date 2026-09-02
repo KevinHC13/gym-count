@@ -8,7 +8,7 @@ export interface TimerDeps {
   displayIntervalMs?: number;
 }
 
-const IDLE: TimerState = { endsAt: null, remainingMs: 0, running: false };
+const IDLE: TimerState = { endsAt: null, remainingMs: 0, running: false, totalMs: 0 };
 
 /**
  * Temporizador de descanso.
@@ -26,16 +26,19 @@ export function makeBrowserTimer(deps: TimerDeps = {}): Timer {
   let endsAt: number | null = null;
   /** Al pausar se guarda lo que faltaba; `endsAt` deja de tener sentido. */
   let pausedRemainingMs: number | null = null;
+  /** Denominador del progreso. Solo crece: cuatro toques de +15s no deben desbordar
+   * el anillo. */
+  let totalMs = 0;
   let display: ReturnType<typeof setInterval> | null = null;
   let alarm: ReturnType<typeof setTimeout> | null = null;
   const listeners = new Set<(state: TimerState) => void>();
 
   const state = (): TimerState => {
     if (pausedRemainingMs !== null) {
-      return { endsAt: null, remainingMs: pausedRemainingMs, running: false };
+      return { endsAt: null, remainingMs: pausedRemainingMs, running: false, totalMs };
     }
     if (endsAt === null) return IDLE;
-    return { endsAt, remainingMs: Math.max(0, endsAt - now()), running: true };
+    return { endsAt, remainingMs: Math.max(0, endsAt - now()), running: true, totalMs };
   };
 
   const emit = () => {
@@ -54,6 +57,7 @@ export function makeBrowserTimer(deps: TimerDeps = {}): Timer {
     clearTicking();
     endsAt = null;
     pausedRemainingMs = null;
+    totalMs = 0;
     emit();
     void deps.notifier?.restFinished();
   };
@@ -70,6 +74,7 @@ export function makeBrowserTimer(deps: TimerDeps = {}): Timer {
     start(durationMs) {
       endsAt = now() + durationMs;
       pausedRemainingMs = null;
+      totalMs = durationMs;
       schedule();
       emit();
     },
@@ -77,9 +82,11 @@ export function makeBrowserTimer(deps: TimerDeps = {}): Timer {
     add(deltaMs) {
       if (pausedRemainingMs !== null) {
         pausedRemainingMs = Math.max(0, pausedRemainingMs + deltaMs);
+        totalMs = Math.max(totalMs, pausedRemainingMs);
       } else if (endsAt !== null) {
         // Se mueve el objetivo, no un contador: sumar 15 s es correr la meta 15 s.
         endsAt = Math.max(now(), endsAt + deltaMs);
+        totalMs = Math.max(totalMs, endsAt - now());
         schedule();
       }
       emit();
@@ -105,6 +112,7 @@ export function makeBrowserTimer(deps: TimerDeps = {}): Timer {
       clearTicking();
       endsAt = null;
       pausedRemainingMs = null;
+      totalMs = 0;
       emit();
     },
 

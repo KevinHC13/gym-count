@@ -317,15 +317,31 @@ describe('pantalla de sesión', () => {
 });
 
 describe('temporizador de descanso', () => {
+  /**
+   * La hoja del descanso se carga con `lazy`, así que la primera prueba que la abre paga
+   * la importación del módulo. El segundo por omisión de `findBy*` no alcanza bajo carga
+   * y el fallo era "no encuentro el grupo" en lugar de un tiempo agotado, que es peor de
+   * leer. Estos márgenes son de la carga diferida, no de la app.
+   */
+  const LAZY = { timeout: 5000 };
+
+  /** Deja la primera serie lista y la completa, que es lo que arranca el descanso. */
+  const completeFirstSet = async (user: ReturnType<typeof userEvent.setup>) => {
+    await screen.findByRole('heading', { name: 'Press de banca' });
+    await user.type(screen.getByLabelText('Repeticiones'), '8');
+    await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
+  };
+
   it('arranca solo al completar una serie, con el descanso del ejercicio', async () => {
     const user = userEvent.setup();
     openSession();
     await screen.findByRole('heading', { name: 'Press de banca' });
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    // La barra existe desde el principio, en reposo: el botón de descanso no depende
+    // de haber completado nada.
+    expect(await screen.findByRole('status')).toHaveTextContent('Descanso');
 
-    await user.type(screen.getByLabelText('Repeticiones'), '8');
-    await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
+    await completeFirstSet(user);
 
     // 180 s es el descanso congelado en el ejercicio de la sesión.
     expect(await screen.findByRole('status')).toHaveTextContent('3:00');
@@ -334,30 +350,49 @@ describe('temporizador de descanso', () => {
   it('sumar y restar mueven el objetivo, y saltar lo apaga', async () => {
     const user = userEvent.setup();
     openSession();
-    await screen.findByRole('heading', { name: 'Press de banca' });
-    await user.type(screen.getByLabelText('Repeticiones'), '8');
-    await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
+    await completeFirstSet(user);
     await screen.findByRole('status');
 
-    await user.click(screen.getByRole('button', { name: '+15s' }));
+    await user.click(screen.getByRole('button', { name: 'Agregar 15 segundos' }));
     expect(screen.getByRole('status')).toHaveTextContent('3:15');
 
-    await user.click(screen.getByRole('button', { name: '−15s' }));
+    await user.click(screen.getByRole('button', { name: 'Quitar 15 segundos' }));
     expect(screen.getByRole('status')).toHaveTextContent('3:00');
 
-    await user.click(screen.getByRole('button', { name: 'saltar' }));
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Saltar el descanso' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Descanso');
   });
 
-  it('el anillo expande a pantalla completa', async () => {
+  it('el botón de descanso abre la hoja con los presets sin haber completado nada', async () => {
     const user = userEvent.setup();
     openSession();
     await screen.findByRole('heading', { name: 'Press de banca' });
-    await user.type(screen.getByLabelText('Repeticiones'), '8');
-    await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
 
-    await user.click(await screen.findByRole('button', { name: /Descanso 3:00\. Expandir/ }));
+    await user.click(await screen.findByRole('button', { name: /Descansar 3:00/ }));
 
-    expect(screen.getByRole('button', { name: 'Contraer temporizador' })).toHaveTextContent('3:00');
-  });
+    const presets = await screen.findByRole('radiogroup', { name: 'Duración del descanso' }, LAZY);
+    expect(presets).toBeInTheDocument();
+    // Los siete presets, y el del ejercicio marcado.
+    expect(screen.getByRole('radio', { name: '3:00' })).toHaveAttribute('data-state', 'on');
+    expect(screen.getByRole('radio', { name: '0:30' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: '5:00' })).toBeInTheDocument();
+  }, 15_000);
+
+  it('elegir un preset arranca el descanso y lo deja fijado en el ejercicio', async () => {
+    const user = userEvent.setup();
+    openSession();
+    await screen.findByRole('heading', { name: 'Press de banca' });
+
+    await user.click(await screen.findByRole('button', { name: /Descansar 3:00/ }));
+    await user.click(await screen.findByRole('radio', { name: '1:00' }, LAZY));
+
+    // Arranca de inmediato, sin un segundo toque de "iniciar".
+    expect(screen.getByRole('status')).toHaveTextContent('1:00');
+
+    // Y quedó guardado: al saltar desde la hoja —la barra de atrás queda inerte
+    // mientras el cajón está abierto—, vuelve a reposo ofreciendo 1:00 y no los 180 s
+    // que traía la rutina.
+    await user.click(screen.getByRole('button', { name: 'Saltar' }));
+    expect(await screen.findByRole('button', { name: /Descansar 1:00/ })).toBeInTheDocument();
+  }, 15_000);
 });

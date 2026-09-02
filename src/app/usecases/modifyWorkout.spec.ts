@@ -24,6 +24,7 @@ import {
   makeAddExerciseToWorkout,
   makeReorderWorkoutExercises,
   makeReplaceExerciseInWorkout,
+  makeSetWorkoutExerciseRest,
   makeSkipExerciseInWorkout,
 } from './modifyWorkout';
 
@@ -263,6 +264,37 @@ describe.each(storeCases)('modificación en vivo sobre $name', (storeCase) => {
         ['s-1', 1],
         ['s-2', 2],
       ]);
+      expect(active.exercises).toHaveLength(2);
+    });
+  });
+
+  describe('setWorkoutExerciseRest', () => {
+    it('fija el descanso del ejercicio en la sesión', async () => {
+      const store = await setup(seed());
+
+      await makeSetWorkoutExerciseRest(store)('we-1' as WorkoutExerciseId, 60);
+
+      const active = (await store.workouts.getActive())!;
+      expect(active.exercises.find((e) => e.id === 'we-1')?.restSeconds).toBe(60);
+      // Y no toca a los demás.
+      expect(active.exercises.find((e) => e.id === 'we-2')?.restSeconds).toBe(180);
+    });
+
+    it('null devuelve el ejercicio al descanso por omisión', async () => {
+      const store = await setup(seed());
+
+      await makeSetWorkoutExerciseRest(store)('we-1' as WorkoutExerciseId, null);
+
+      const active = (await store.workouts.getActive())!;
+      expect(active.exercises.find((e) => e.id === 'we-1')?.restSeconds).toBeNull();
+    });
+
+    it('un ejercicio que no está en la sesión no hace nada', async () => {
+      const store = await setup(seed());
+
+      await makeSetWorkoutExerciseRest(store)('we-fantasma' as WorkoutExerciseId, 60);
+
+      const active = (await store.workouts.getActive())!;
       expect(active.exercises).toHaveLength(2);
     });
   });

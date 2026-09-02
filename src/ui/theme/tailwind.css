@@ -1,0 +1,75 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/**
+ * `base.css` entra en la capa `components`, no sin capa. El CSS sin capa gana a
+ * cualquier `@layer` por mucha menos especificidad que tenga, así que un `button {
+ * border: 0 }` suelto anulaba todas las utilidades de Tailwind —`bg-timer` y `border`
+ * no pintaban nada— sin dar un solo error. Dentro de `components` el orden queda como
+ * se quiere: los estilos BEM le ganan al preflight y las utilidades les ganan a ellos.
+ */
+@import './base.css' layer(components);
+
+/**
+ * `tokens.css` sigue siendo la fuente de verdad de la paleta. Aquí solo se exponen sus
+ * variables a Tailwind y se alimentan los nombres que espera shadcn, para que sus
+ * componentes nazcan en los colores de disco de competencia y no en el zinc por
+ * omisión. Un token nuevo se agrega en tokens.css y se mapea aquí, nunca al revés.
+ */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-hairline: var(--hairline);
+  --color-hairline-firm: var(--hairline-firm);
+
+  --color-chalk: var(--chalk);
+  --color-iron: var(--iron);
+  --color-iron-dim: var(--iron-dim);
+
+  --color-plate-25: var(--plate-25);
+  --color-plate-20: var(--plate-20);
+  --color-plate-15: var(--plate-15);
+  --color-plate-10: var(--plate-10);
+  --color-plate-5: var(--plate-5);
+  --color-plate-2-5: var(--plate-2-5);
+  --color-plate-1-25: var(--plate-1-25);
+
+  --color-record: var(--record);
+  --color-timer: var(--timer);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+
+  /* Nombres que consumen los componentes generados por shadcn. */
+  --color-background: var(--canvas);
+  --color-foreground: var(--chalk);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--chalk);
+  --color-popover: var(--surface-raised);
+  --color-popover-foreground: var(--chalk);
+  --color-muted: var(--surface);
+  --color-muted-foreground: var(--iron);
+  --color-accent: var(--surface-raised);
+  --color-accent-foreground: var(--chalk);
+  --color-primary: var(--chalk);
+  --color-primary-foreground: var(--canvas);
+  --color-secondary: var(--surface-raised);
+  --color-secondary-foreground: var(--chalk);
+  --color-destructive: var(--danger);
+  --color-destructive-foreground: var(--chalk);
+  --color-border: var(--hairline);
+  --color-input: var(--hairline-firm);
+  --color-ring: var(--chalk);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-data);
+
+  --radius-sm: calc(var(--radius-control) - 4px);
+  --radius-md: calc(var(--radius-control) - 2px);
+  --radius-lg: var(--radius-control);
+  --radius-xl: var(--radius-sheet);
+
+  --spacing-gutter: var(--gutter);
+  --spacing-touch: var(--touch-min);
+}

@@ -122,7 +122,8 @@ const ActionsSheet = ({
 
 export const SessionPage = () => {
   const { store, wakeLock, timer, notifier, clock } = useContainer();
-  const { logSet, uncompleteSet, addExtraSet, getPreviousReference } = useUseCases();
+  const { logSet, uncompleteSet, addExtraSet, getPreviousReference, setWorkoutExerciseRest } =
+    useUseCases();
 
   // La sesión vive en el almacén, no en memoria de la interfaz: por eso cerrar la app a
   // media serie y volver continúa exactamente donde se quedó. Ver documento 02 §11.
@@ -136,7 +137,6 @@ export const SessionPage = () => {
   const [openExerciseId, setOpenExerciseId] = useState<WorkoutExerciseId | null>(null);
   const [prBySet, setPrBySet] = useState<Record<string, 'e1rm' | 'reps'>>({});
   const [showActions, setShowActions] = useState(false);
-  const [restTotalMs, setRestTotalMs] = useState(0);
   const [error, setError] = useState<unknown>(null);
 
   useWakeLock(wakeLock);
@@ -207,7 +207,6 @@ export const SessionPage = () => {
       // y pedirle al usuario que además pulse "iniciar" con las manos ocupadas sobra.
       const exercise = exercises.find((e) => e.id === set.workoutExerciseId);
       const restSeconds = exercise?.restSeconds ?? settings.defaultRestSeconds;
-      setRestTotalMs(restSeconds * 1000);
       void notifier.requestPermission();
       timer.start(restSeconds * 1000);
       // El foco pasa solo a la siguiente serie pendiente: entre series nadie quiere
@@ -349,7 +348,14 @@ export const SessionPage = () => {
         </p>
       )}
 
-      <RestTimer timer={timer} totalMs={restTotalMs} />
+      <RestTimer
+        timer={timer}
+        exerciseName={current?.exerciseName ?? null}
+        restSeconds={current?.restSeconds ?? settings.defaultRestSeconds}
+        onPickRest={(seconds) => {
+          if (currentId) void setWorkoutExerciseRest(currentId, seconds);
+        }}
+      />
 
       {showActions && (
         <ActionsSheet

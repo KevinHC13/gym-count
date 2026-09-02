@@ -163,6 +163,23 @@ descuido. Cada una tiene su razón.
     navegación inferior se limita a los 560 px de la columna de contenido, que era el
     defecto visible: las pestañas se iban a las esquinas de un monitor.
 
+15. **Se adoptó Tailwind v4 + shadcn/ui**, que `docs/05` §1.2 y `docs/07` §10 habían
+    descartado. Los dos documentos quedaron actualizados con la reversión y su razón. La
+    migración es **parcial y deliberadamente parcial**: el temporizador de descanso está
+    escrito con utilidades y componentes de shadcn (`src/ui/components/ui/`), y las otras
+    doce rutas siguen sobre las clases BEM de `base.css`. Lo que hace posible la
+    convivencia es que `base.css` se importa dentro de la capa `components` desde
+    `tailwind.css`: el CSS sin capa le gana a cualquier `@layer` por poca especificidad
+    que tenga, así que mientras estuvo suelto un `button { border: 0 }` anulaba en
+    silencio todas las utilidades de Tailwind, sin un solo error en consola. Si alguien
+    vuelve a importar `base.css` desde `main.tsx`, el temporizador se despinta.
+16. **El temporizador de descanso va más allá de C23.** El plan pedía arranque
+    automático y vista expandida; ahora además arranca a demanda desde un botón que está
+    en la barra toda la sesión, la duración se elige de siete presets en una hoja
+    flotante, y elegir uno la guarda en el `WorkoutExercise` con el caso de uso nuevo
+    `setWorkoutExerciseRest`. `TimerState` ganó `totalMs` para que el progreso no
+    dependa de estado de la interfaz.
+
 ## Riesgos y trampas conocidas
 
 1. **El pull tiene que sellar `syncedAt` (C29).** Las filas locales llevan una marca
@@ -195,10 +212,13 @@ Orden sugerido:
    salieron tres cambios de interfaz del primer día de uso.
 2. **Actualizar `docs/01` §4.3 y `docs/05` §4.2** con el planeamiento solo por
    repeticiones, y corregir el error de discos de `docs/06` (C21).
-3. **C25 · Identidad local y adaptador de auth**: `IdentityStore` en Dexie,
+3. **Terminar de migrar a Tailwind** cuando toque: quedan doce rutas en BEM. Conviene
+   ir pantalla por pantalla y borrar el bloque de `base.css` correspondiente, como se
+   hizo con el del temporizador.
+4. **C25 · Identidad local y adaptador de auth**: `IdentityStore` en Dexie,
    `makeSupabaseAuth`, pantallas de login y registro, `bootstrap`.
-4. **C26 · Cuenta y sesiones**, incluido el bloqueo por outbox pendiente.
-5. **C27–C30 · Sincronización**, arrancando por las migraciones y RLS.
+5. **C26 · Cuenta y sesiones**, incluido el bloqueo por outbox pendiente.
+6. **C27–C30 · Sincronización**, arrancando por las migraciones y RLS.
 
 ## Cómo trabajar aquí
 

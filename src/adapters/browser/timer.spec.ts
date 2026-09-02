@@ -41,7 +41,7 @@ const setup = () => {
 describe('makeBrowserTimer', () => {
   it('arranca en reposo', () => {
     const { seen } = setup();
-    expect(seen[0]).toEqual({ endsAt: null, remainingMs: 0, running: false });
+    expect(seen[0]).toEqual({ endsAt: null, remainingMs: 0, running: false, totalMs: 0 });
   });
 
   it('cuenta hacia atrás contra el reloj, no contra los ticks', async () => {
@@ -62,7 +62,7 @@ describe('makeBrowserTimer', () => {
     // el navegador congela los intervalos de una pestaña en segundo plano.
     await clock.advance(180_000);
 
-    expect(seen.at(-1)).toEqual({ endsAt: null, remainingMs: 0, running: false });
+    expect(seen.at(-1)).toEqual({ endsAt: null, remainingMs: 0, running: false, totalMs: 0 });
     expect(notifier.finished).toBe(1);
   });
 
@@ -98,7 +98,12 @@ describe('makeBrowserTimer', () => {
     await clock.advance(30_000);
 
     timer.pause();
-    expect(seen.at(-1)).toEqual({ endsAt: null, remainingMs: 90_000, running: false });
+    expect(seen.at(-1)).toEqual({
+      endsAt: null,
+      remainingMs: 90_000,
+      running: false,
+      totalMs: 120_000,
+    });
 
     // El tiempo sigue corriendo afuera, pero el descanso está pausado.
     await clock.advance(600_000);
@@ -117,9 +122,30 @@ describe('makeBrowserTimer', () => {
 
     timer.cancel();
 
-    expect(seen.at(-1)).toEqual({ endsAt: null, remainingMs: 0, running: false });
+    expect(seen.at(-1)).toEqual({ endsAt: null, remainingMs: 0, running: false, totalMs: 0 });
     await clock.advance(300_000);
     expect(notifier.finished).toBe(0);
+  });
+
+  it('totalMs es el denominador del progreso y solo crece con +15s', async () => {
+    const { clock, timer, seen } = setup();
+    timer.start(60_000);
+    expect(seen.at(-1)?.totalMs).toBe(60_000);
+
+    // Cuatro toques de +15s: el anillo no puede pasar de lleno, así que el total sube
+    // con el objetivo en lugar de quedarse en los 60 s originales.
+    for (let i = 0; i < 4; i += 1) timer.add(15_000);
+    const stretched = seen.at(-1);
+    expect(stretched?.remainingMs).toBe(120_000);
+    expect(stretched?.totalMs).toBe(120_000);
+
+    // Y restar no lo encoge: el descanso ya fue de 120 s como máximo.
+    timer.add(-30_000);
+    expect(seen.at(-1)?.totalMs).toBe(120_000);
+
+    await clock.advance(45_000);
+    const draining = seen.at(-1);
+    expect(draining!.remainingMs / draining!.totalMs).toBeCloseTo(45_000 / 120_000);
   });
 
   it('empezar un descanso nuevo reemplaza al anterior', async () => {

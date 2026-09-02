@@ -308,6 +308,11 @@ Lista completa y deliberadamente corta:
 | `vite-plugin-pwa` | Service worker y manifest |
 | `lucide-react` | Iconos |
 | `recharts` | Gráficas |
+| `tailwindcss`, `@tailwindcss/vite` | Utilidades de estilo; los tokens propios se le exponen con `@theme` |
+| `clsx`, `tailwind-merge`, `class-variance-authority` | Lo que exige el código generado por shadcn (`cn`, variantes) |
+| `tw-animate-css` | Animaciones de entrada y salida que usan los componentes de shadcn |
+| `radix-ui` | Primitivas accesibles de `Progress` y `ToggleGroup` (foco, teclado, roles) |
+| `vaul` | El cajón inferior: arrastre para cerrar, que es como se sale de una hoja en un teléfono |
 
 Ausencias deliberadas:
 
@@ -316,8 +321,13 @@ Ausencias deliberadas:
 - **Sin librería de formularios.** Los formularios de esta app tienen tres campos.
 - **Sin librería de fechas.** `Intl.DateTimeFormat` y `Temporal` donde esté disponible
   cubren `weekKey` y el formateo.
-- **Sin librería de componentes.** El documento 05 describe un sistema propio; traer
-  shadcn/ui significaría pelear con sus defaults en cada componente.
+- ~~**Sin librería de componentes.**~~ **Revisado (septiembre de 2026):** se adopta
+  shadcn/ui sobre Tailwind v4. El argumento de pelear con sus defaults se resolvió al
+  revés de lo previsto: los componentes se generan en el repo y se editan, y la paleta
+  entra por `@theme` desde `tokens.css`, así que no hay defaults que pelear. Lo que se
+  compra son los comportamientos que sí son difíciles de escribir a mano —foco atrapado,
+  arrastre para cerrar, navegación por teclado de un grupo de selección—. La migración
+  es incremental; ver documento 05 §1.2 para cómo conviven las dos capas de estilos.
 - **Sin Sentry ni analítica.** Decisión D-14.
 
 Cada dependencia nueva se justifica en el pull request. En una app offline, cada

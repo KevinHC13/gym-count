@@ -21,6 +21,10 @@ export interface TimerState {
   endsAt: number | null;
   remainingMs: number;
   running: boolean;
+  /** Duración con la que arrancó el descanso, 0 en reposo. Vive aquí y no en la
+   * interfaz porque es el denominador del progreso: cuando lo guardaba un `useState`,
+   * un remontaje a media cuenta dejaba el anillo vacío con el número corriendo. */
+  totalMs: number;
 }
 
 export interface Timer {

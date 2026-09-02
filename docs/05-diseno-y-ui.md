@@ -34,6 +34,19 @@ el estilo periódico de hairlines. Se ve moderno hasta que se ve por décima vez
 También se descartó el aspecto por defecto de shadcn/ui, las tarjetas dentro de
 tarjetas y los degradados.
 
+**Revisión (septiembre de 2026).** Se adopta shadcn/ui sobre Tailwind v4, pero no su
+aspecto: la decisión que se revierte es la de escribir a mano cada control con
+comportamiento —hojas, popovers, grupos de selección—, no la de la paleta. Los tokens de
+`tokens.css` siguen siendo la fuente de verdad y se exponen a Tailwind con `@theme` en
+`src/ui/theme/tailwind.css`, así que los componentes generados nacen en los colores de
+disco y no en el zinc por omisión. Lo descartado arriba sigue descartado.
+
+La migración es incremental: los componentes en `src/ui/components/ui/` son de shadcn y
+el temporizador de descanso está escrito con ellos; el resto de las pantallas sigue
+sobre las clases BEM de `base.css`. Para que convivan, `base.css` se importa **dentro de
+la capa `components`** desde `tailwind.css`. Sin eso el CSS sin capa le gana a cualquier
+`@layer`, y un `button { border: 0 }` suelto anulaba en silencio todas las utilidades.
+
 ### 1.3 El elemento firma
 
 **La barra de discos.** Cada serie con carga externa muestra su peso como segmentos de
@@ -230,7 +243,19 @@ por lado.
 
 ### 3.4 `RestTimer`
 
-Barra inferior fija durante la sesión, 64 px de alto:
+Barra inferior fija durante la sesión, 64 px de alto. Existe **siempre**, también en
+reposo: el descanso tiene que poder arrancarse sin haber completado una serie, y una
+barra que aparece y desaparece mueve la lista de series bajo el pulgar.
+
+En reposo ofrece el descanso vigente del ejercicio en curso:
+
+```
+┌────────────────────────────────────────────┐
+│  ◷  Descanso  3:00                         │
+└────────────────────────────────────────────┘
+```
+
+Corriendo:
 
 ```
 ┌────────────────────────────────────────────┐
@@ -238,12 +263,38 @@ Barra inferior fija durante la sesión, 64 px de alto:
 └────────────────────────────────────────────┘
 ```
 
-- Anillo de 32 px drenándose en `--timer`.
+- Anillo de 32 px drenándose en `--timer`. El denominador es `TimerState.totalMs`, que
+  vive en el puerto y no en la interfaz: cuando lo guardaba un `useState`, un remontaje
+  a media cuenta dejaba el anillo vacío con el número corriendo. `totalMs` solo crece,
+  así que cuatro toques de +15s no lo desbordan.
 - Tiempo en mono 24 px.
-- Al terminar: notificación del sistema, sonido y la barra pasa a `--ok` por 3 s.
-- Tocar el anillo expande a pantalla completa con el número en 96 px, para dejar el
-  teléfono en el suelo y verlo de lejos.
+- Al terminar: notificación del sistema, sonido y la barra pasa a `--ok` por 3 s. El
+  verde se dispara en el flanco corriendo → parado en 0, y **no** al saltar: `cancel()`
+  deja el mismo estado que terminar, así que quien sabe la diferencia es quien pulsa
+  saltar y lo marca antes de llamar al puerto.
 - La fuente de verdad es un timestamp objetivo, nunca un `setInterval` acumulado.
+- Tocar la barra —el anillo o el botón de reposo— abre `RestDrawer`.
+
+#### `RestDrawer`
+
+Hoja flotante desde abajo (`Drawer` de shadcn, sobre vaul: cierre por arrastre, por
+toque fuera y con Escape). Es donde se elige la duración:
+
+- Encabezado `Descanso · {ejercicio}`, porque la elección se guarda en ese ejercicio.
+  Sin ejercicio en curso el encabezado es solo `Descanso`.
+- Cuenta atrás en mono 72 px, que es la vista para dejar el teléfono en el suelo y verlo
+  de lejos. En reposo muestra la duración seleccionada, no un `0:00` muerto.
+- `Progress` lineal en `--timer` debajo del número.
+- `ToggleGroup` de selección única con siete presets —30 s, 45 s, 1:00, 1:30, 2:00,
+  3:00, 5:00— en cuatro columnas, cada botón de 48 px. Son siete a propósito: con una
+  lista más larga, elegir entre series cuesta más atención que el descanso.
+- Elegir un preset hace **dos cosas de un solo toque**: arranca el descanso y lo fija en
+  el `WorkoutExercise` vía `setWorkoutExerciseRest`. Pedir "elige" y luego "inicia" con
+  las manos ocupadas es un toque de más por serie. La hoja no se cierra al elegir: el
+  número grande confirma que arrancó.
+- Volver a tocar el preset activo reinicia ese mismo descanso —te distrajiste—, en lugar
+  de deseleccionarlo.
+- Acciones: −15s, +15s, Pausar/Reanudar y Saltar. Todas deshabilitadas en reposo.
 
 ### 3.5 `ProgressChart`
 
