@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ChevronLeft, MoreHorizontal, Plus } from 'lucide-react';
 import type {
@@ -138,6 +138,8 @@ export const SessionPage = () => {
   const [prBySet, setPrBySet] = useState<Record<string, 'e1rm' | 'reps'>>({});
   const [showActions, setShowActions] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  /** Series ya prellenadas en este montaje. Ver el efecto de abajo. */
+  const prefilled = useRef(new Set<SetId>());
 
   useWakeLock(wakeLock);
   const elapsedMinutes = useElapsedMinutes(clock, workout?.header.startedAt ?? null);
@@ -160,6 +162,43 @@ export const SessionPage = () => {
         : Promise.resolve(null),
     [current?.exerciseId, workout?.header.id],
   );
+
+  /**
+   * Rellena de verdad las series pendientes del ejercicio en curso: lo que hiciste en
+   * esa misma serie la vez pasada y, sin historial, el objetivo de la rutina. Antes eso
+   * se enseñaba como número fantasma en gris, y un campo que parece lleno sin estarlo
+   * se lee como un dato ya capturado.
+   *
+   * Cada serie se rellena **una sola vez** por montaje, anotada en `prefilled`: sin eso,
+   * vaciar el campo a propósito —una serie al fallo, una sin peso— hacía que el efecto
+   * lo repusiera en el render siguiente y la app peleara contra el usuario.
+   */
+  useEffect(() => {
+    // Se espera a que la referencia cargue: rellenar con el objetivo algo que la vez
+    // pasada sí tiene, y corregirlo un instante después, es peor que no rellenar.
+    if (!workout || !current || reference.loading) return;
+
+    const previous = reference.value?.sets ?? [];
+    const own = workout.sets.filter((s) => s.workoutExerciseId === current.id).sort(byPosition);
+    // Para una serie extra, más allá de las que hiciste la vez pasada, la mejor
+    // referencia es la última que acabas de hacer hoy.
+    const lastCompleted = [...own].reverse().find((s) => s.isCompleted) ?? null;
+
+    const patches = own.flatMap((set, index) => {
+      if (set.isCompleted || prefilled.current.has(set.id)) return [];
+      prefilled.current.add(set.id);
+      // Por posición, igual que la referencia "← 75 × 8" que la fila ya enseña: la
+      // tercera serie se compara con la tercera, no con la primera.
+      const source = previous[index] ?? lastCompleted;
+      const reps = set.reps ?? source?.reps ?? set.target.repsMax ?? set.target.repsMin;
+      // El peso puede faltar de verdad —dominadas, fondos— y ahí se queda vacío.
+      const weightKg = set.weightKg ?? source?.weightKg ?? set.target.weightKg;
+      if (reps === set.reps && weightKg === set.weightKg) return [];
+      return [{ ...set, reps: reps ?? null, weightKg: weightKg ?? null }];
+    });
+
+    if (patches.length > 0) void store.workouts.putSets(patches);
+  }, [workout, current, reference.loading, reference.value, store]);
 
   if (!workout || !settings) {
     return (
@@ -187,19 +226,14 @@ export const SessionPage = () => {
   const patchSet = (set: LoggedSet, patch: Partial<LoggedSet>) =>
     void store.workouts.putSets([{ ...set, ...patch }]);
 
-  /**
-   * `ghostWeightKg` es el peso que la fila estaba mostrando en gris —el de la vez pasada—
-   * cuando el campo quedó vacío. Se adopta al completar: el usuario vio ese número y
-   * confirmó la fila, y la alternativa era guardar una serie sin peso, que es un hueco en
-   * el tonelaje y en los récords. Sin fantasma no se inventa nada: las dominadas y los
-   * fondos se registran sin peso y así deben quedar.
-   */
-  const complete = async (set: LoggedSet, ghostWeightKg: number | null) => {
+  const complete = async (set: LoggedSet) => {
     setError(null);
     try {
-      // Se pasa a `logSet` y ya: escribirlo antes con `patchSet` era una segunda
-      // escritura corriendo contra la transacción, capaz de deshacer el completado.
-      const weightKg = set.weightKg ?? ghostWeightKg;
+      // Lo que se guarda es exactamente lo que la fila enseña. Antes había un "peso
+      // fantasma" que se adoptaba al completar, porque el campo mostraba en gris el de
+      // la vez pasada sin contenerlo; ahora el campo lo contiene de verdad y no hay
+      // nada que adoptar a espaldas del usuario.
+      const weightKg = set.weightKg;
       const result = await logSet({ setId: set.id, weightKg, reps: set.reps });
       if (result?.pr) setPrBySet((previous) => ({ ...previous, [set.id]: result.pr! }));
 
@@ -210,15 +244,9 @@ export const SessionPage = () => {
       void notifier.requestPermission();
       timer.start(restSeconds * 1000);
       // El foco pasa solo a la siguiente serie pendiente: entre series nadie quiere
-      // buscar dónde tocar.
+      // buscar dónde tocar. No hace falta heredarle nada: ya llegó rellena con lo de la
+      // vez pasada en su misma posición, que es mejor referencia que la serie de antes.
       const pending = setsOf(set.workoutExerciseId).find((s) => !s.isCompleted && s.id !== set.id);
-      // La siguiente serie hereda el peso de la que se acaba de hacer: en la práctica
-      // casi todas las series de un ejercicio van al mismo peso, y volver a teclearlo
-      // era la fricción más repetida de la sesión. Las repeticiones no se heredan
-      // —son justo lo que cambia— y llegan como sugerencia en el campo vacío.
-      if (pending && pending.weightKg === null && weightKg !== null) {
-        patchSet(pending, { weightKg });
-      }
       setActiveSetId(pending?.id ?? null);
       reference.reload();
     } catch (caught) {
@@ -328,7 +356,7 @@ export const SessionPage = () => {
                     set.isCompleted ? void uncompleteSet(set.id) : setActiveSetId(set.id)
                   }
                   onChange={(patch) => patchSet(set, patch)}
-                  onComplete={() => void complete(set, referenceFor(index)?.weightKg ?? null)}
+                  onComplete={() => void complete(set)}
                 />
               ))}
             </ul>

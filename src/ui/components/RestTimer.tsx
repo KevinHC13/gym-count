@@ -121,7 +121,7 @@ export const RestTimer = ({ timer, exerciseName, restSeconds, onPickRest }: Rest
         {isIdle ? (
           <button
             type="button"
-            className="flex min-h-touch flex-1 items-center gap-3 text-left"
+            className="-mx-gutter flex h-full flex-1 items-center gap-3 px-gutter text-left"
             aria-label={`Descansar ${formatRemaining(restSeconds * 1000)}. Elegir duración`}
             onClick={openDrawer}
           >
@@ -133,9 +133,13 @@ export const RestTimer = ({ timer, exerciseName, restSeconds, onPickRest }: Rest
           </button>
         ) : (
           <>
+            {/* Ocupa todo el hueco hasta los controles, y el alto entero de la barra:
+                apuntar al número con el pulgar entre series es más puntería de la que
+                nadie tiene libre. El margen negativo recupera el `padding` de la barra
+                para que el borde izquierdo también responda. */}
             <button
               type="button"
-              className="flex min-h-touch items-center gap-3"
+              className="-ml-gutter flex h-full flex-1 items-center gap-3 pl-gutter text-left"
               aria-label={`Descanso ${text}. Ajustar`}
               onClick={openDrawer}
             >

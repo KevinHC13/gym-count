@@ -187,6 +187,14 @@ descuido. Cada una tiene su razón.
     vibración porque habría que añadir un campo a `Settings` y versionar Dexie, y nadie
     lo ha pedido.
 
+18. **Se retiró el "peso fantasma".** `SessionPage.complete` adoptaba al completar el
+    peso que la fila enseñaba en gris. Ya no hace falta: la sesión escribe el valor en
+    la serie al abrir el ejercicio, así que lo que se guarda es literalmente lo que el
+    campo enseña. `NumberField` perdió su prop `placeholder` y su stepper fantasma.
+    Ojo con el efecto de prellenado de `SessionPage`: rellena cada serie **una sola vez
+    por montaje** (ref `prefilled`). Si se quita esa guarda, vaciar un campo a propósito
+    deja de ser posible, porque el efecto lo repone en el render siguiente.
+
 ## Riesgos y trampas conocidas
 
 1. **El pull tiene que sellar `syncedAt` (C29).** Las filas locales llevan una marca

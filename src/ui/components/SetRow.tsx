@@ -72,12 +72,14 @@ export const SetRow = ({
 
         {isActive && !set.isCompleted ? (
           <div className="set-row__inputs">
+            {/* Sin números fantasma: el campo lleva el valor de verdad, puesto por la
+                sesión al abrir la serie. Un gris que parecía relleno y no lo estaba se
+                leía como un dato ya capturado. */}
             <NumberField
               label="Peso"
               unit={settings.unit}
               value={set.weightKg}
               step={settings.weightIncrementKg}
-              placeholder={showWeight(reference?.weightKg ?? null, settings)}
               onChange={(weightKg) => onChange({ weightKg })}
             />
             <NumberField
@@ -86,7 +88,6 @@ export const SetRow = ({
               value={set.reps}
               step={1}
               mode="numeric"
-              placeholder={target ?? (reference?.reps === undefined ? '' : String(reference.reps))}
               onChange={(reps) => onChange({ reps })}
             />
             {/* Objetivo y referencia van bajo los campos, no al lado: compitiendo por

@@ -219,6 +219,19 @@ completada    3   42.5 kg  ×  9      ↑ récord            ▓▓▓▓▓
 - Fila activa: fondo `--chalk`, texto `--graphite`, indicador de 3 px a la izquierda.
 - Botón de completar de 48×48 en el borde derecho, dentro del alcance del pulgar.
 - Al completar con récord, la etiqueta `↑ récord` en `--record`.
+- **Los campos llegan rellenos de verdad, no con un número fantasma.** Al abrir el
+  ejercicio, la sesión escribe en cada serie pendiente lo que se hizo en **esa misma
+  posición** la vez pasada —la tercera se compara con la tercera, igual que la
+  referencia `←` que la fila enseña—; sin historial, el objetivo de la rutina; y en una
+  serie más allá de las que hubo la vez pasada, la última que se hizo hoy. Antes esto se
+  pintaba como `placeholder` en `--iron-dim` y se adoptaba al completar: un campo que
+  parece lleno sin estarlo se lee como un dato ya capturado, y era la confusión más
+  reportada de la pantalla.
+- Cada serie se rellena **una sola vez por montaje**. Vaciar un campo a propósito —una
+  serie sin peso, unas dominadas— tiene que quedarse vacío; un efecto que repone el
+  valor en el render siguiente pelea contra el usuario.
+- El peso puede faltar de verdad y ahí se queda vacío: dominadas y fondos se registran
+  sin peso y así deben quedar.
 
 ### 3.2 `NumberField`
 
@@ -233,6 +246,8 @@ completada    3   42.5 kg  ×  9      ↑ récord            ▓▓▓▓▓
 - Se usa más el stepper que el teclado, así que el stepper es lo grande.
 - Reps: mismo componente con `inputMode="numeric"` e incremento 1.
 - Pulsación sostenida acelera después de 500 ms.
+- No tiene `placeholder`: quien lo usa le pasa el valor de verdad. El stepper parte de
+  lo que el campo contiene, o de 0 si está vacío.
 
 ### 3.3 `PlateBar`
 
@@ -282,7 +297,9 @@ Corriendo:
   deja el mismo estado que terminar, así que quien sabe la diferencia es quien pulsa
   saltar y lo marca antes de llamar al puerto.
 - La fuente de verdad es un timestamp objetivo, nunca un `setInterval` acumulado.
-- Tocar la barra —el anillo o el botón de reposo— abre `RestDrawer`.
+- Tocar la barra abre `RestDrawer`. La zona tocable es **toda la caja** hasta los
+  controles de la derecha, alto completo incluido, no solo el número: apuntar a un texto
+  de 24 px con el pulgar entre series es más puntería de la que nadie tiene libre.
 
 #### `RestDrawer`
 

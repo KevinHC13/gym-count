@@ -10,9 +10,6 @@ interface Props {
   /** `decimal` para peso, `numeric` para repeticiones. */
   mode?: 'decimal' | 'numeric';
   min?: number;
-  /** Valor de referencia mientras el campo está vacío: lo de la vez pasada, el
-   * objetivo de la rutina. Se muestra apagado y no se guarda solo. */
-  placeholder?: string;
 }
 
 /**
@@ -45,7 +42,6 @@ export const NumberField = ({
   unit,
   mode = 'decimal',
   min = 0,
-  placeholder,
 }: Props) => {
   const [text, setText] = useState(value === null ? '' : String(value));
   const [source, setSource] = useState(value);
@@ -57,20 +53,8 @@ export const NumberField = ({
     setText(value === null ? '' : String(value));
   }
 
-  /**
-   * Base del stepper cuando el campo está vacío: el número fantasma que se está viendo
-   * —lo de la vez pasada, el objetivo de la rutina—. Partir de cero con un 10 en gris a
-   * la vista hacía que un toque en `+` diera 1: la sugerencia estaba ahí y el control la
-   * ignoraba. Así queda a un toque, y la app sigue sin escribir nada por su cuenta.
-   */
-  const base = (): number => {
-    if (value !== null) return value;
-    const ghost = Number(placeholder?.replace(',', '.'));
-    return placeholder && !Number.isNaN(ghost) ? ghost : 0;
-  };
-
   const bump = (direction: 1 | -1) => {
-    onChange(clean(Math.max(min, nextMultiple(base(), step, direction))));
+    onChange(clean(Math.max(min, nextMultiple(value ?? 0, step, direction))));
   };
 
   const startHold = (direction: 1 | -1) => {
@@ -108,7 +92,6 @@ export const NumberField = ({
           className="num"
           inputMode={mode}
           aria-label={label}
-          placeholder={placeholder ?? ''}
           value={text}
           onChange={(event) => {
             // Las repeticiones son un conteo: no existen 12.5 repeticiones, y teclear un

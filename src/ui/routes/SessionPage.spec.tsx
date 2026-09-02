@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { SeedData } from '@/adapters/memory';
 import type {
@@ -139,8 +139,10 @@ describe('pantalla de sesión', () => {
     const user = userEvent.setup();
     const { store } = openSession();
     await screen.findByRole('heading', { name: 'Press de banca' });
+    // La fila llega rellena: 80 del objetivo y 8 de la vez pasada. No hay que teclear
+    // nada para confirmar una serie igual a la anterior, que es el caso común.
+    await screen.findByDisplayValue('8');
 
-    await user.type(screen.getByLabelText('Repeticiones'), '8');
     await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
 
     const active = await store.workouts.getActive();
@@ -152,39 +154,88 @@ describe('pantalla de sesión', () => {
     });
   });
 
-  it('la siguiente serie hereda el peso de la que se acaba de hacer', async () => {
+  it('cada serie se rellena con la suya de la vez pasada, no con la anterior de hoy', async () => {
     const user = userEvent.setup();
     const { store } = openSession();
     await screen.findByRole('heading', { name: 'Press de banca' });
+    await screen.findByDisplayValue('8');
 
-    await user.type(screen.getByLabelText('Repeticiones'), '8');
+    await user.clear(screen.getByLabelText('Repeticiones'));
+    await user.type(screen.getByLabelText('Repeticiones'), '10');
     await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
 
+    // La segunda serie mantiene las 8 de la segunda serie de la vez pasada: se compara
+    // por posición, igual que la referencia que la fila enseña.
     const active = await store.workouts.getActive();
-    expect(active?.sets.find((s) => s.id === 's-2')?.weightKg).toBe(80);
+    expect(active?.sets.find((s) => s.id === 's-2')).toMatchObject({ weightKg: 80, reps: 8 });
   });
 
-  it('adopta el peso que la fila mostraba en gris si el campo quedó vacío', async () => {
+  it('una serie más allá de las de la vez pasada copia la última que hiciste hoy', async () => {
     const user = userEvent.setup();
     const { store } = openSession();
     await screen.findByRole('heading', { name: 'Press de banca' });
+    await screen.findByDisplayValue('8');
 
-    // Solo se capturan repeticiones; el peso se queda con el fantasma de la vez pasada.
+    await user.clear(screen.getByLabelText('Repeticiones'));
+    await user.type(screen.getByLabelText('Repeticiones'), '11');
+    await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
+
+    // La vez pasada hubo 3 series, así que hacen falta dos extra para que la cuarta se
+    // quede sin pareja por posición.
+    await user.click(screen.getByRole('button', { name: 'Agregar serie' }));
+    await user.click(screen.getByRole('button', { name: 'Agregar serie' }));
+
+    await waitFor(async () => {
+      const active = await store.workouts.getActive();
+      const own = active!.sets
+        .filter((s) => s.workoutExerciseId === 'we-1')
+        .sort((a, b) => a.position - b.position);
+      // La tercera sí tiene pareja: las 8 de la tercera de la vez pasada.
+      expect(own[2]).toMatchObject({ reps: 8 });
+      // La cuarta no, y copia lo último de hoy.
+      expect(own[3]).toMatchObject({ reps: 11 });
+    });
+  });
+
+  it('los campos llegan con el valor de verdad, no con un fantasma en gris', async () => {
+    const { store } = openSession();
+    await screen.findByRole('heading', { name: 'Press de banca' });
+
+    // Las repeticiones salen de la vez pasada (3 × 75 × 8) y se escriben en el almacén:
+    // lo que la fila enseña es lo que se va a guardar.
+    expect(await screen.findByDisplayValue('8')).toHaveAttribute('aria-label', 'Repeticiones');
+    expect(screen.getByLabelText('Peso')).toHaveValue('80');
+
+    const active = await store.workouts.getActive();
+    expect(active?.sets.find((s) => s.id === 's-1')).toMatchObject({ reps: 8, weightKg: 80 });
+  });
+
+  it('vaciar un campo a propósito no lo repone: una serie puede ir sin peso', async () => {
+    const user = userEvent.setup();
+    const { store } = openSession();
+    await screen.findByRole('heading', { name: 'Press de banca' });
+    await screen.findByDisplayValue('8');
+
+    // Dominadas y fondos se registran sin peso. Si el prellenado lo repusiera, la app
+    // estaría peleando contra el usuario.
     await user.clear(screen.getByLabelText('Peso'));
-    await user.type(screen.getByLabelText('Repeticiones'), '8');
     await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
 
     const active = await store.workouts.getActive();
     expect(active?.sets.find((s) => s.id === 's-1')).toMatchObject({
       isCompleted: true,
-      weightKg: 75,
+      weightKg: null,
       reps: 8,
     });
   });
 
   it('sin repeticiones no deja completar: una serie vacía no cuenta para nada', async () => {
+    const user = userEvent.setup();
     openSession();
     await screen.findByRole('heading', { name: 'Press de banca' });
+    await screen.findByDisplayValue('8');
+
+    await user.clear(screen.getByLabelText('Repeticiones'));
 
     expect(screen.getByRole('button', { name: 'Completar serie 1' })).toBeDisabled();
   });
@@ -193,8 +244,8 @@ describe('pantalla de sesión', () => {
     const user = userEvent.setup();
     openSession();
     await screen.findByRole('heading', { name: 'Press de banca' });
+    await screen.findByDisplayValue('8');
 
-    await user.type(screen.getByLabelText('Repeticiones'), '8');
     await user.click(screen.getByRole('button', { name: 'Completar serie 1' }));
 
     // 80 × 8 supera el e1RM de 75 × 8 de la sesión anterior.
